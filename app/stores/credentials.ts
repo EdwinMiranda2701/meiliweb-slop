@@ -51,11 +51,10 @@ export const useCredentials = defineStore('credentials', () => {
     self.credentials = toRaw(record)
   }
 
-  const switchInstance = async (id: Identifier) => {
+  const switchInstance = (id: Identifier) => {
     const record = self.records.get(id)
     if (record) {
       self.credentials = toRaw(record)
-      await navigateTo(`/indexes`, { external: true })
     }
   }
 

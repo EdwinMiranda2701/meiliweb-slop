@@ -16,7 +16,7 @@
 
     <UniqueId as="div" v-slot="{ id }" class="space-y-1 *:block">
       <Label :for="id">Searchable attributes, separated by new lines</Label>
-      <Textarea class="h-72 w-full" v-model="editableSearchableAttributes" />
+      <Textarea :id="id" v-model="editableSearchableAttributes" class="h-72 w-full" />
     </UniqueId>
     <footer class="flex flex-col items-center justify-end sm:flex-row">
       <Buttons>

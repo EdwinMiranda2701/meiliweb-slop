@@ -8,6 +8,7 @@
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
         <Label required :for="id">Index name</Label>
         <input
+          :id="id"
           v-model="index.uid"
           required
           autofocus
@@ -18,7 +19,13 @@
 
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
         <Label required :for="id">Primary key</Label>
-        <input v-model="index.primaryKey" required type="text" class="form-input" placeholder="id, objectID, ..." />
+        <input
+          :id="id"
+          v-model="index.primaryKey"
+          required
+          type="text"
+          class="form-input"
+          placeholder="id, objectID, ..." />
       </UniqueId>
 
       <footer class="flex flex-col items-center justify-end sm:flex-row">

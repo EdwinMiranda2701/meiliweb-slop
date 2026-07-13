@@ -2,7 +2,14 @@
   <form @submit.prevent="duplicateIndex()" class="space-y-4">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
       <Label required :for="id">New index name</Label>
-      <input v-model="self.duplicateIndexUid" required autofocus autocomplete="off" type="text" class="form-input" />
+      <input
+        :id="id"
+        v-model="self.duplicateIndexUid"
+        required
+        autofocus
+        autocomplete="off"
+        type="text"
+        class="form-input" />
       <p class="text-xs text-gray-600 italic">
         Your index will be duplicated by batches of documents. Ensure that your index is not being written to during the
         duplication process.

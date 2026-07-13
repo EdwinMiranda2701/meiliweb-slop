@@ -2,7 +2,14 @@
   <form @submit.prevent="renameIndex()" class="space-y-4">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
       <Label required :for="id">New index name</Label>
-      <input v-model="self.renameIndexUid" required autofocus autocomplete="off" type="text" class="form-input" />
+      <input
+        :id="id"
+        v-model="self.renameIndexUid"
+        required
+        autofocus
+        autocomplete="off"
+        type="text"
+        class="form-input" />
     </UniqueId>
 
     <div class="flex justify-end">

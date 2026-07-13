@@ -1,11 +1,13 @@
 <template>
-  <textarea :disabled :class="classes" v-if="undefined !== value" v-model="value"></textarea>
-  <component :disabled :class="classes" v-else is="textarea">
+  <textarea v-if="undefined !== value" v-bind="$attrs" v-model="value" :disabled :class="classes"></textarea>
+  <component v-else v-bind="$attrs" is="textarea" :disabled :class="classes">
     <slot />
   </component>
 </template>
 
 <script setup lang="ts">
+defineOptions({ inheritAttrs: false })
+
 type Props = {
   disabled?: boolean
   noBorder?: boolean

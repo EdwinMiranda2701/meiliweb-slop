@@ -8,7 +8,7 @@
 
     <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
       <Label required :for="id">File to import</Label>
-      <input type="file" required class="form-input w-full" @change="selectFile" />
+      <input :id="id" type="file" required class="form-input w-full" @change="selectFile" />
     </UniqueId>
 
     <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">

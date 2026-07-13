@@ -1,7 +1,3 @@
-# Meiliweb
-
-Browser-based administration panel for [Meilisearch](https://www.meilisearch.com/): manage indexes, documents, keys, tasks, dumps, snapshots, networking, and webhooks.
-
 ## Stack
 
 - Vue 3 with the Composition API and `<script setup lang="ts">`
@@ -27,6 +23,10 @@ vp preview                    # preview the production bundle
 vp check                      # formatting, linting, and type checks
 vp run typecheck              # Vue SFC template type checks
 vp check --fix                # apply safe formatting and lint fixes
+vp run test:e2e:install       # install Playwright's Chromium browser
+vp run test:e2e:meili:up      # start the disposable E2E Meilisearch instance
+vp run test:e2e               # run the Playwright E2E suite
+vp run test:e2e:meili:down    # stop Meilisearch and delete its test data
 ```
 
 CI runs a frozen install, `vp check`, `vp run typecheck`, and `vp build` with `voidzero-dev/setup-vp@v1`.
@@ -40,30 +40,35 @@ docker run --rm -p 3000:80 meiliweb
 
 The runtime image is nginx, serves `dist/`, and falls back to `index.html` for client-side routes.
 
-## Project structure
+## End-to-end tests
 
-Application code lives under `app/`:
+The Playwright tests live in `tests/e2e/` and run against Chromium. Playwright starts the Meiliweb development server automatically at `http://127.0.0.1:5199`; do not start `vp dev` separately. The tests modify Meilisearch resources, so use the disposable instance defined in `compose.e2e.yaml` rather than a development or production instance.
 
-```text
-app/
-├── main.ts            # creates Vue, Pinia, router, plugins, and mounts the app
-├── App.vue            # root shell, global dialogs, and toasts
-├── router.ts          # explicit route definitions and router setup
-├── middleware/        # navigation guards registered from main.ts
-├── pages/             # route-level views
-├── components/
-│   ├── layout/        # shared shell and UI primitives
-│   ├── documents/     # document views, filters, facets, and renderers
-│   ├── settings/      # index-settings editors
-│   ├── network/
-│   └── debug/
-├── composables/
-├── stores/
-├── utils/
-└── assets/
+Install Chromium once, start Meilisearch, run the tests, and tear the instance down afterward:
+
+```bash
+vp run test:e2e:install
+vp run test:e2e:meili:up
+vp run test:e2e
+vp run test:e2e:meili:down
 ```
 
-Consult the actual router configuration before changing paths or route names; directory placement no longer creates routes automatically.
+The default Meilisearch URL is `http://127.0.0.1:7700` and the default master key is `integration-test-master-key`. To use different connection details, set `MEILI_URL` and `MEILI_MASTER_KEY` when running the tests. `MEILI_TEST_PORT` changes the host port exposed by `compose.e2e.yaml`; when using it, set `MEILI_URL` to the same port:
+
+```bash
+MEILI_TEST_PORT=7701 vp run test:e2e:meili:up
+MEILI_URL=http://127.0.0.1:7701 vp run test:e2e
+MEILI_TEST_PORT=7701 vp run test:e2e:meili:down
+```
+
+Run a focused spec or test by passing Playwright arguments through the script:
+
+```bash
+vp run test:e2e tests/e2e/credentials-and-routing.spec.ts
+vp run test:e2e --grep "preserves the current route"
+```
+
+Failure screenshots and traces are written to `test-results/`; the HTML report is written to `playwright-report/`.
 
 ## Routing and credentials
 
@@ -129,7 +134,6 @@ Store per-instance and per-index display preferences through `useIndexLocalSetti
 - The interface is English-only. Write static user-facing text directly in templates and scripts.
 - Keep dynamic copy close to the component that uses it. Use typed maps for labels selected by runtime keys.
 - Use `formatMessage` from `~/utils` for English messages that interpolate several named values.
-- Do not introduce a localization framework or central copy catalogue without discussion.
 
 ## Styling
 
@@ -138,24 +142,10 @@ Store per-instance and per-index display preferences through `useIndexLocalSetti
 - Keep shared CSS in the root application stylesheet; prefer Tailwind utilities in components.
 - Let Vite+'s formatter and configured Tailwind handling determine class and import ordering.
 
-## Local Meilisearch integration testing
-
-The user-provided disposable Meilisearch environment is the only approved project-external directory:
-
-```bash
-cd ~/Programs/meilisearch
-docker compose up -d
-```
-
-It exposes Meilisearch at `http://127.0.0.1:7700`; read its local `meili.env` for the development master key. Its data may be reset when a clean state is useful. Return to the repository before running project commands.
-
-For browser-level verification, start Meiliweb with `vp dev`, connect through the login page, and exercise the specific changed workflows against that instance. Use targeted assertions around routes, credential switching, translations, and the affected Meilisearch operations.
-
 ## Things not to do
 
 - Do not add SSR-dependent code or a backend. The app must remain a deployable static SPA.
 - Do not bypass `useMeiliClient`; doing so breaks reactive credential switching.
-- Do not centralize component copy unless asked.
 - Do not use deep imports where a project barrel exists.
 - Do not add a second state-management library; Pinia and `useLocalStorage` cover current needs.
 - Do not add or suggest smoke tests. Use focused checks tied to changed behavior.

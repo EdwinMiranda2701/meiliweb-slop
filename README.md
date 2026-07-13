@@ -54,6 +54,39 @@ vp build
 vp preview
 ```
 
+### End-to-end tests
+
+The Playwright suite runs in Chromium against a disposable Meilisearch container. Podman with Compose support is required. Playwright starts the Meiliweb development server automatically, so you do not need to run `vp dev` separately.
+
+Install Chromium once, then start Meilisearch and run the suite:
+
+```bash
+vp run test:e2e:install
+vp run test:e2e:meili:up
+vp run test:e2e
+```
+
+Stop the test instance and delete its data when finished:
+
+```bash
+vp run test:e2e:meili:down
+```
+
+To run one spec or select tests by title:
+
+```bash
+vp run test:e2e tests/e2e/credentials-and-routing.spec.ts
+vp run test:e2e --grep "preserves the current route"
+```
+
+By default, the tests connect to `http://127.0.0.1:7700` with the master key `integration-test-master-key`. You can override these with `MEILI_URL` and `MEILI_MASTER_KEY`. If port 7700 is already occupied, use a matching container port and test URL:
+
+```bash
+MEILI_TEST_PORT=7701 vp run test:e2e:meili:up
+MEILI_URL=http://127.0.0.1:7701 vp run test:e2e
+MEILI_TEST_PORT=7701 vp run test:e2e:meili:down
+```
+
 ## Docker
 
 The production image builds the static bundle with the pinned Vite+ toolchain, then serves it with nginx. Its nginx configuration falls back to `index.html` for client-side routes.

@@ -12,7 +12,11 @@
     "preview": "vp preview",
     "check": "vp check",
     "typecheck": "vue-tsc --noEmit",
-    "format": "vp fmt ."
+    "format": "vp fmt .",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:meili:up": "podman compose -f compose.e2e.yaml up -d",
+    "test:e2e:meili:down": "podman compose -f compose.e2e.yaml down -v"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.2.8",
@@ -46,6 +50,7 @@
   },
   "devDependencies": {
     "@intlify/unplugin-vue-i18n": "11.2.4",
+    "@playwright/test": "1.61.1",
     "@tailwindcss/forms": "0.5.11",
     "@tailwindcss/vite": "4.3.2",
     "@types/node": "26.1.1",

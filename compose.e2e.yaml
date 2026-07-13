@@ -1,0 +1,9 @@
+services:
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:latest
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-integration-test-master-key}
+      MEILI_NO_ANALYTICS: 'true'
+    ports:
+      - '${MEILI_TEST_PORT:-7700}:7700'

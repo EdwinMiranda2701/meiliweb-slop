@@ -1,6 +1,6 @@
 <template>
   <Layout :title="humanizeString(index.uid)" :subtitle="subtitle">
-    <SlideOver no-padding v-model:open="filterPanelOpen" :title="t('labels.filters')">
+    <SlideOver no-padding v-model:open="filterPanelOpen" :title="'Sort & Filter'">
       <FilterPanel
         v-model:applied-sort="appliedSort"
         v-model:facets="facets"
@@ -15,37 +15,30 @@
       <div
         v-if="tenant.tenantToken"
         class="inline-flex items-center gap-1 rounded-lg border-0 border-gray-200 px-4 py-2">
-        <span class="font-medium text-gray-600">
-          {{ t('labels.multitenancyEnabled') }}
-        </span>
-        <Button
-          v-tippy="t('actions.clearTenantToken')"
-          no-padding
-          no-border
-          no-rounded
-          @click="tenant.clearTenantToken()">
+        <span class="font-medium text-gray-600">Tenant preview</span>
+        <Button v-tippy="'Clear tenant token'" no-padding no-border no-rounded @click="tenant.clearTenantToken()">
           <Icon name="uil:times" class="text-primary-600 size-6" />
         </Button>
       </div>
 
       <SearchInput v-model="searchTerms" class="grow lg:w-80" />
 
-      <button v-tippy="t('actions.documentView')" @click="viewMode = 'documents'">
+      <button v-tippy="'View as documents'" @click="viewMode = 'documents'">
         <Icon
           name="fa-solid:id-card"
           :class="['documents' === viewMode ? 'text-primary-700' : 'text-gray-600 hover:text-gray-800', 'size-6']" />
       </button>
-      <button v-tippy="t('actions.tableView')" type="button" @click="viewMode = 'table'">
+      <button v-tippy="'View as data table'" type="button" @click="viewMode = 'table'">
         <Icon
           name="nimbus:list"
           :class="['table' === viewMode ? 'text-primary-700' : 'text-gray-600 hover:text-gray-800', 'size-6']" />
       </button>
-      <button v-if="hasGeoDocuments" v-tippy="t('actions.mapView')" type="button" @click="viewMode = 'map'">
+      <button v-if="hasGeoDocuments" v-tippy="'View as map'" type="button" @click="viewMode = 'map'">
         <Icon
           name="gis:poi-map"
           :class="['map' === viewMode ? 'text-primary-700' : 'text-gray-600 hover:text-gray-800', 'size-6']" />
       </button>
-      <button v-tippy="t('actions.toggleFilters')" @click="filterPanelOpen = true">
+      <button v-tippy="'Open filter panel'" @click="filterPanelOpen = true">
         <Icon
           name="ph:funnel-fill"
           class="size-6"
@@ -55,7 +48,7 @@
       </button>
     </template>
     <template #title-actions>
-      <RouterLink :to="`/indexes/${index.uid}/settings`" v-tippy="t('actions.goToSettings')">
+      <RouterLink :to="`/indexes/${index.uid}/settings`" v-tippy="'Go to Index Settings'">
         <Icon name="heroicons-outline:cog" />
       </RouterLink>
     </template>
@@ -103,8 +96,6 @@ import Button from '~/components/layout/forms/Button.vue'
 import DocumentsAsMap from '~/components/documents/DocumentsAsMap.vue'
 import type { Component } from 'vue'
 import type { SearchResponse } from 'meilisearch'
-
-const { t } = useI18n()
 const route = useRoute()
 const indexUid = route.params.indexUid
 const meili = useMeiliClient()
@@ -168,23 +159,7 @@ watch(resultset, () => (self.totalItems = self.resultset.estimatedTotalHits ?? 0
 })
 const subtitle = computed(
   () =>
-    `${t('nbDocs', { nb: stats.numberOfDocuments })} - ${t('updatedAt', { updatedAt: formatDate(index.updatedAt ?? null, { displayTimeZone: true }) })}`,
+    `${stats.numberOfDocuments} ${stats.numberOfDocuments === 1 ? 'document' : 'documents'} - ${formatMessage('Last updated: {updatedAt}', { updatedAt: formatDate(index.updatedAt ?? null, { displayTimeZone: true }) })}`,
 )
 useHead({ title: `Documents - ${index.uid}` })
 </script>
-
-<i18n>
-en:
-  nbDocs: "{nb} document | {nb} documents | {nb} documents"
-  updatedAt: "Last updated: {updatedAt}"
-  actions:
-    goToSettings: Go to Index Settings
-    documentView: View as documents
-    tableView: View as data table
-    mapView: View as map
-    toggleFilters: Open filter panel
-    clearTenantToken: Clear tenant token
-  labels:
-    filters: Sort & Filter
-    multitenancyEnabled: Tenant preview
-</i18n>

@@ -1,23 +1,19 @@
 <template>
-  <Layout :title="t('title')">
+  <Layout :title="'Indexes'">
     <template #actions>
       <Button v-if="indexes.length > 0" :as="RouterLink" to="/indexes/create" theme="primary" icon="pajamas:doc-new">
-        {{ t('actions.create') }}
+        Create
       </Button>
     </template>
     <template v-if="indexes.length > 0">
       <Table :items="indexes" :keys="['uid', 'numberOfDocuments', 'primaryKey', 'createdAt', 'updatedAt']">
         <template #columns>
-          <th scope="col">{{ t('columns.index') }}</th>
+          <th scope="col">Index</th>
+          <th scope="col">Primary Key</th>
+          <th scope="col">Created At</th>
+          <th scope="col">Updated At</th>
           <th scope="col">
-            {{ t('columns.primaryKey') }}
-          </th>
-          <th scope="col">{{ t('columns.createdAt') }}</th>
-          <th scope="col">{{ t('columns.updatedAt') }}</th>
-          <th scope="col">
-            <div class="text-right">
-              {{ t('columns.numberOfDocuments') }}
-            </div>
+            <div class="text-right">Nb. docs</div>
           </th>
           <th />
         </template>
@@ -29,9 +25,7 @@
                 class="hover:text-primary-700 font-semibold break-all hover:underline">
                 {{ item.uid }}
               </RouterLink>
-              <Badge v-if="item.isIndexing" class="text-xs uppercase">
-                {{ t('labels.isIndexing') }}
-              </Badge>
+              <Badge v-if="item.isIndexing" class="text-xs uppercase">Indexing</Badge>
             </span>
           </td>
           <td>
@@ -50,7 +44,7 @@
                   class="flex w-full items-center justify-start gap-2 p-2"
                   :class="{ 'bg-gray-50': active }">
                   <Icon name="heroicons-outline:cog" class="size-5 opacity-70" />
-                  <span>{{ t('actions.settings') }}</span>
+                  <span>Settings</span>
                 </RouterLink>
               </MenuItem>
               <MenuItem v-slot="{ active }">
@@ -60,7 +54,7 @@
                   :class="{ 'bg-gray-50': active }"
                   @click="renameIndex(item.uid)">
                   <Icon name="heroicons:pencil" class="size-5 opacity-70" />
-                  <span>{{ t('actions.rename') }}</span>
+                  <span>Rename</span>
                 </button>
               </MenuItem>
               <MenuItem v-slot="{ active }">
@@ -70,7 +64,7 @@
                   :class="{ 'bg-gray-50': active }"
                   @click="duplicateIndex(item.uid)">
                   <Icon name="heroicons:document-duplicate" class="size-5 opacity-70" />
-                  <span>{{ t('actions.duplicate') }}</span>
+                  <span>Duplicate</span>
                 </button>
               </MenuItem>
             </ContextualMenu>
@@ -91,11 +85,9 @@
       <ServerStats class="mt-6" />
     </template>
 
-    <EmptyState v-else icon="heroicons:circle-stack" :title="t('emptyState')">
+    <EmptyState v-else icon="heroicons:circle-stack" :title="'Your Meilisearch instance has no index yet.'">
       <template #actions>
-        <Button :as="RouterLink" :to="`/indexes/create`" theme="primary" icon="pajamas:doc-new">
-          {{ t('actions.createExpanded') }}
-        </Button>
+        <Button :as="RouterLink" :to="`/indexes/create`" theme="primary" icon="pajamas:doc-new">Create an index</Button>
       </template>
     </EmptyState>
   </Layout>
@@ -116,10 +108,8 @@ import { Index } from 'meilisearch'
 import { promiseTimeout, whenever } from '@vueuse/core'
 import Pagination from '~/components/layout/pagination/Pagination.vue'
 import PageSize from '~/components/layout/pagination/PageSize.vue'
-
-const { t } = useI18n()
 useHead({
-  title: t('title'),
+  title: 'Indexes',
 })
 
 const meili = useMeiliClient()
@@ -179,23 +169,3 @@ watch(itemsPerPage, async (itemsPerPage) => {
 const handlePageChange = (page: number) => (self.offset = (page - 1) * self.itemsPerPage)
 self.indexes = await fetchIndexes()
 </script>
-
-<i18n>
-en:
-  title: Indexes
-  emptyState: Your Meilisearch instance has no index yet.
-  columns:
-    index: Index
-    numberOfDocuments: Nb. docs
-    primaryKey: Primary Key
-    createdAt: Created At
-    updatedAt: Updated At
-  labels:
-    isIndexing: Indexing
-  actions:
-    create: Create
-    createExpanded: Create an index
-    settings: Settings
-    duplicate: Duplicate
-    rename: Rename
-</i18n>

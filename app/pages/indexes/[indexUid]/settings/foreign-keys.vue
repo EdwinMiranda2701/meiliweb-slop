@@ -1,19 +1,19 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
+      Foreign keys
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings/get-foreignkeys" />
     </h3>
 
-    <Alert v-if="!featureEnabled" theme="warning" :title="t('disabled.title')">
-      {{ t('disabled.text') }}
+    <Alert v-if="!featureEnabled" theme="warning" :title="'Experimental feature disabled'">
+      Foreign keys require the "foreignKeys" experimental feature to be enabled on your instance.
       <RouterLink to="/experimental-features" class="font-medium underline">
-        {{ t('disabled.link') }}
+        Enable it in experimental features
       </RouterLink>
     </Alert>
 
-    <Alert v-else-if="endpointUnavailable" theme="danger" :title="t('unavailable.title')">
-      {{ t('unavailable.text') }}
+    <Alert v-else-if="endpointUnavailable" theme="danger" :title="'Not available'">
+      Foreign keys require Meilisearch v1.42 or later.
     </Alert>
 
     <template v-else>
@@ -21,16 +21,17 @@
         {{ error }}
       </Alert>
 
-      <Alert theme="warning" :title="t('notice.title')">
-        {{ t('notice.text') }}
+      <Alert theme="warning" :title="'Caution'">
+        Updating foreign keys will re-index all documents in the index, which can take some time. Each referenced field
+        name must be a filterable attribute. This is an experimental feature.
       </Alert>
 
       <div class="overflow-hidden rounded-xl border border-gray-200">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
           <thead class="bg-gray-50">
             <tr>
-              <th class="py-2 pr-2 pl-4 text-left font-medium text-gray-700">{{ t('table.fieldName') }}</th>
-              <th class="px-2 py-2 text-left font-medium text-gray-700">{{ t('table.foreignIndex') }}</th>
+              <th class="py-2 pr-2 pl-4 text-left font-medium text-gray-700">Field name</th>
+              <th class="px-2 py-2 text-left font-medium text-gray-700">Foreign index</th>
               <th class="py-2 pr-4 pl-2 text-right font-medium text-gray-700"></th>
             </tr>
           </thead>
@@ -41,11 +42,11 @@
                   v-model="row.fieldName"
                   type="text"
                   class="form-input w-full text-sm"
-                  :placeholder="t('placeholders.fieldName')" />
+                  :placeholder="'e.g. actors'" />
               </td>
               <td class="px-2 py-1.5">
                 <select v-model="row.foreignIndexUid" class="form-select w-full text-sm">
-                  <option value="" disabled>{{ t('placeholders.foreignIndex') }}</option>
+                  <option value="" disabled>Select an index</option>
                   <option v-for="uid in indexUidsFor(row)" :key="uid" :value="uid">{{ uid }}</option>
                 </select>
               </td>
@@ -59,17 +60,13 @@
               </td>
             </tr>
             <tr v-if="rows.length === 0">
-              <td colspan="3" class="px-4 py-4 text-center text-sm text-gray-400 italic">
-                {{ t('emptyState') }}
-              </td>
+              <td colspan="3" class="px-4 py-4 text-center text-sm text-gray-400 italic">No foreign keys configured</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <Button type="button" theme="secondary" icon="mdi:plus" size="small" @click="addRow()">
-        {{ t('actions.addForeignKey') }}
-      </Button>
+      <Button type="button" theme="secondary" icon="mdi:plus" size="small" @click="addRow()">Add foreign key</Button>
 
       <footer class="flex flex-col items-center justify-end sm:flex-row">
         <Buttons>
@@ -103,13 +100,11 @@ type ForeignKey = {
   fieldName: string
   foreignIndexUid: string
 }
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const foreignKeysPath = `indexes/${props.indexUid}/settings/foreign-keys`
 
 // Register lifecycle-bound composables before the first `await` so they keep their component context.
-useHead({ title: `${t('title')} - ${props.indexUid}` })
+useHead({ title: `${'Foreign keys'} - ${props.indexUid}` })
 
 // Foreign keys are gated behind the `foreignKeys` experimental flag (Meilisearch >= 1.42).
 let featureEnabled = false
@@ -166,17 +161,17 @@ const removeRow = (index: number) => {
 }
 
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Updating foreign keys',
+    text: 'Please wait...',
   })
   await handle(async () => {
     toast.spawn()
@@ -185,56 +180,22 @@ const submit = async () => {
       () => meili.httpRequest.put({ path: foreignKeysPath, body: cleanRows }) as Promise<EnqueuedTask>,
       {
         onSuccess: async () => {
-          toast.update({ ...TOAST_SUCCESS(t) })
+          toast.update({ ...TOAST_SUCCESS() })
           savedRows.value = cleanRows.map((r) => ({ ...r }))
           rows.value = cleanRows.map((r) => ({ ...r }))
         },
         onCanceled: () =>
           toast.update({
-            ...TOAST_FAILURE(t),
-            text: t('toasts.texts.canceledTask'),
+            ...TOAST_FAILURE(),
+            text: 'Task was canceled.',
           }),
         onFailure: () =>
           toast.update({
-            ...TOAST_FAILURE(t),
-            text: t('toasts.texts.failedTask'),
+            ...TOAST_FAILURE(),
+            text: 'Task failed.',
           }),
       },
     )
   })
 }
 </script>
-
-<i18n>
-en:
-  title: Foreign keys
-  table:
-    fieldName: Field name
-    foreignIndex: Foreign index
-  placeholders:
-    fieldName: "e.g. actors"
-    foreignIndex: Select an index
-  actions:
-    addForeignKey: Add foreign key
-  emptyState: No foreign keys configured
-  disabled:
-    title: Experimental feature disabled
-    text: Foreign keys require the "foreignKeys" experimental feature to be enabled on your instance.
-    link: Enable it in experimental features
-  unavailable:
-    title: Not available
-    text: Foreign keys require Meilisearch v1.42 or later.
-  notice:
-    title: Caution
-    text: Updating foreign keys will re-index all documents in the index, which can take some time.
-          Each referenced field name must be a filterable attribute. This is an experimental feature.
-  toasts:
-    success:
-      title: Updating foreign keys
-      pendingText: Please wait...
-    texts:
-      canceledTask: Task was canceled.
-      failedTask: Task failed.
-  confirmations:
-    submit: Do you want to update your settings?
-</i18n>

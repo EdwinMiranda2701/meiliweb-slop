@@ -9,7 +9,7 @@
     </header>
 
     <main>
-      <h1 class="text-center text-5xl">😵 {{ t('title') }}</h1>
+      <h1 class="text-center text-5xl">😵 An error occured.</h1>
       <div class="mt-6 flex max-w-xl items-center gap-4">
         <p v-if="error.statusCode" class="text-primary-600 text-5xl font-semibold">
           {{ error.statusCode }}
@@ -19,7 +19,7 @@
     </main>
 
     <Button theme="primary" icon="akar-icons:arrow-back" @click="handleError()" class="font-semibold">
-      {{ t('actions.home') }}
+      Go back home
     </Button>
 
     <LogoutButton v-if="credentials" />
@@ -33,7 +33,6 @@ import { useConfirmationDialog, useCredentials } from '~/stores'
 import LogoutButton from '~/components/layout/LogoutButton.vue'
 import ConfirmationDialog from '~/components/layout/ConfirmationDialog.vue'
 import Button from '~/components/layout/forms/Button.vue'
-import { useI18n } from 'vue-i18n'
 import logoUrl from '~/assets/images/logo.svg'
 
 type Props = {
@@ -44,9 +43,8 @@ const props = defineProps<Props>()
 const handleError = () => clearError({ redirect: '/' })
 const { credentials } = safeToRefs(useCredentials())
 const { confirmationDialog } = safeToRefs(useConfirmationDialog())
-const { t } = useI18n()
 useHead({
-  title: t('title'),
+  title: 'An error occured.',
   htmlAttrs: {
     class: 'h-dvh',
   },
@@ -58,10 +56,3 @@ useHead({
 const errorMessage = computed(() => props.error.message.replace(/`([^`]+)`/g, '<em>$1</em>'))
 onMounted(() => console.error(props.error))
 </script>
-
-<i18n>
-en:
-  title: An error occured.
-  actions:
-    home: Go back home
-</i18n>

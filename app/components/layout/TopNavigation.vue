@@ -17,7 +17,7 @@
               </RouterLink>
               <Menu as="div" class="relative shrink-0">
                 <MenuButton
-                  v-tippy="t('actions.switchInstance')"
+                  v-tippy="'Switch instance'"
                   class="focus-visible:ring-primary-500 inline-flex size-6 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:outline-none">
                   <Icon name="heroicons:chevron-down" class="size-3.5" />
                 </MenuButton>
@@ -50,7 +50,9 @@
                         <MenuItem v-slot="{ active }">
                           <button
                             type="button"
-                            :aria-label="t('actions.removeInstance', { instance: instance.name || instance.baseUri })"
+                            :aria-label="
+                              formatMessage('Remove {instance}', { instance: instance.name || instance.baseUri })
+                            "
                             :class="active ? 'bg-red-50 text-red-600' : 'text-gray-400'"
                             class="rounded-lg px-2 transition-colors hover:bg-red-50 hover:text-red-600"
                             @click="removeInstance(instance.id!)">
@@ -65,7 +67,7 @@
                         :class="active ? 'bg-primary-50' : ''"
                         class="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-700">
                         <Icon name="heroicons:plus-circle" class="size-5 text-gray-400" />
-                        {{ t('actions.connectToInstance') }}
+                        Connect to another instance
                       </RouterLink>
                     </MenuItem>
                   </MenuItems>
@@ -128,19 +130,7 @@ const { confirm } = useConfirmationDialog()
 const { version } = useVersion()
 const savedInstances = computed(() => Array.from(records.value.values()))
 const otherInstances = computed(() => savedInstances.value.filter(({ id }) => id !== credentials.value?.id))
-const { t } = useI18n()
-
 const removeInstance = async (id: string) => {
-  if (await confirm({ text: t('confirm.removeInstance') })) doRemoveInstance(id)
+  if (await confirm({ text: 'Are you sure you want to log out from this instance?' })) doRemoveInstance(id)
 }
 </script>
-
-<i18n>
-en:
-  actions:
-    connectToInstance: Connect to another instance
-    removeInstance: Remove {instance}
-    switchInstance: Switch instance
-  confirm:
-    removeInstance: Are you sure you want to log out from this instance?
-</i18n>

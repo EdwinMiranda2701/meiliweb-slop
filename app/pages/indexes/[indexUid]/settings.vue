@@ -1,7 +1,7 @@
 <template>
-  <Layout :title="humanizeString(index.uid)" :subtitle="t('subtitle')">
+  <Layout :title="humanizeString(index.uid)" :subtitle="'Index Settings'">
     <template #title-actions>
-      <RouterLink :to="`/indexes/${index.uid}/documents`" v-tippy="t('actions.documents')">
+      <RouterLink :to="`/indexes/${index.uid}/documents`" v-tippy="'Go to Documents'">
         <Icon name="pajamas:documents" />
       </RouterLink>
     </template>
@@ -28,8 +28,6 @@ import { RouterLink, RouterView } from 'vue-router'
 import { useMeiliClient } from '~/composables'
 import { tryOrThrow } from '~/utils'
 import humanizeString from 'humanize-string'
-
-const { t } = useI18n()
 const route = useRoute()
 const indexUid = route.params.indexUid
 const meili = useMeiliClient()
@@ -45,106 +43,82 @@ const navigation: Array<NavigationItem> = reactive([
   {
     href: `/indexes/${index.uid}/settings/general-settings`,
     current: computed(() => 'indexes-indexUid-settings-general-settings' === route.name),
-    text: t('menu.generalSettings'),
+    text: 'General',
   },
   {
     href: `/indexes/${index.uid}/settings/import-documents`,
     current: computed(() => 'indexes-indexUid-settings-import-documents' === route.name),
-    text: t('menu.importDocuments'),
+    text: 'Import documents',
   },
   {
     href: `/indexes/${index.uid}/settings/filterable-attributes`,
     current: computed(() => 'indexes-indexUid-settings-filterable-attributes' === route.name),
-    text: t('menu.filterableAttributes'),
+    text: 'Filterable Attributes',
   },
   {
     href: `/indexes/${index.uid}/settings/searchable-attributes`,
     current: computed(() => 'indexes-indexUid-settings-searchable-attributes' === route.name),
-    text: t('menu.searchableAttributes'),
+    text: 'Searchable Attributes',
   },
   {
     href: `/indexes/${index.uid}/settings/sortable-attributes`,
     current: computed(() => 'indexes-indexUid-settings-sortable-attributes' === route.name),
-    text: t('menu.sortableAttributes'),
+    text: 'Sortable Attributes',
   },
   {
     href: `/indexes/${index.uid}/settings/displayed-attributes`,
     current: computed(() => 'indexes-indexUid-settings-displayed-attributes' === route.name),
-    text: t('menu.displayedAttributes'),
+    text: 'Displayed Attributes',
   },
   {
     href: `/indexes/${index.uid}/settings/ranking-rules`,
     current: computed(() => 'indexes-indexUid-settings-ranking-rules' === route.name),
-    text: t('menu.rankingRules'),
+    text: 'Ranking Rules',
   },
   {
     href: `/indexes/${index.uid}/settings/typo-tolerance`,
     current: computed(() => 'indexes-indexUid-settings-typo-tolerance' === route.name),
-    text: t('menu.typoTolerance'),
+    text: 'Typo Tolerance',
   },
   {
     href: `/indexes/${index.uid}/settings/dictionary`,
     current: computed(() => 'indexes-indexUid-settings-dictionary' === route.name),
-    text: t('menu.dictionary'),
+    text: 'Dictionary',
   },
   {
     href: `/indexes/${index.uid}/settings/synonyms`,
     current: computed(() => 'indexes-indexUid-settings-synonyms' === route.name),
-    text: t('menu.synonyms'),
+    text: 'Synonyms',
   },
   {
     href: `/indexes/${index.uid}/settings/stop-words`,
     current: computed(() => 'indexes-indexUid-settings-stop-words' === route.name),
-    text: t('menu.stopWords'),
+    text: 'Stop Words',
   },
   {
     href: `/indexes/${index.uid}/settings/separator-tokens`,
     current: computed(() => 'indexes-indexUid-settings-separator-tokens' === route.name),
-    text: t('menu.separatorTokens'),
+    text: 'Separator Tokens',
   },
   {
     href: `/indexes/${index.uid}/settings/non-separator-tokens`,
     current: computed(() => 'indexes-indexUid-settings-non-separator-tokens' === route.name),
-    text: t('menu.nonSeparatorTokens'),
+    text: 'Non-Separator Tokens',
   },
   {
     href: `/indexes/${index.uid}/settings/embedders`,
     current: computed(() => 'indexes-indexUid-settings-embedders' === route.name),
-    text: t('menu.embedders'),
+    text: 'Embedders',
   },
   {
     href: `/indexes/${index.uid}/settings/foreign-keys`,
     current: computed(() => 'indexes-indexUid-settings-foreign-keys' === route.name),
-    text: t('menu.foreignKeys'),
+    text: 'Foreign Keys',
   },
   {
     href: `/indexes/${index.uid}/settings/local-settings`,
     current: computed(() => 'indexes-indexUid-settings-local-settings' === route.name),
-    text: t('menu.localSettings'),
+    text: 'Local settings',
   },
 ])
 </script>
-
-<i18n>
-en:
-  subtitle: Index Settings
-  menu:
-    generalSettings: General
-    importDocuments: Import documents
-    filterableAttributes: Filterable Attributes
-    searchableAttributes: Searchable Attributes
-    sortableAttributes: Sortable Attributes
-    displayedAttributes: Displayed Attributes
-    rankingRules: Ranking Rules
-    typoTolerance: Typo Tolerance
-    dictionary: Dictionary
-    synonyms: Synonyms
-    stopWords: Stop Words
-    separatorTokens: Separator Tokens
-    nonSeparatorTokens: Non-Separator Tokens
-    embedders: Embedders
-    foreignKeys: Foreign Keys
-    localSettings: Local settings
-  actions:
-    documents: Go to Documents
-</i18n>

@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <UniqueId as="div" v-slot="{ id }" class="space-y-1 *:block">
-      <Label :for="id">{{ t('labels.attributesAsBadges') }}</Label>
+      <Label :for="id">Attributes that should be rendered as badges, separated by new lines</Label>
       <Textarea class="h-36 w-full" v-model="editableAttributes" />
     </UniqueId>
     <footer class="flex flex-col items-center justify-end sm:flex-row">
@@ -26,7 +26,6 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const localSettings = reactive(useIndexLocalSettings(props.indexUid))
 const { value: attributesAsBadges, reset, modified } = resettableRef(localSettings.attributesAsBadges)
 const editableAttributes = computed({
@@ -44,9 +43,3 @@ const submit = async () => {
   reset(toRaw(self.attributesAsBadges))
 }
 </script>
-
-<i18n>
-en:
-  labels:
-    attributesAsBadges: Attributes that should be rendered as badges, separated by new lines
-</i18n>

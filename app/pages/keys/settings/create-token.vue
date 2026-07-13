@@ -1,12 +1,10 @@
 <template>
-  <Layout :title="t('title')" :subtitle="t('subtitle')">
+  <Layout :title="'Generate tenant token'" :subtitle="'Create a scoped search token from an existing API key.'">
     <template #title-actions>
       <DocumentationLink href="https://www.meilisearch.com/docs/learn/security/tenant_tokens" />
     </template>
     <template #actions>
-      <Button :as="RouterLink" to="/keys" theme="secondary" icon="heroicons:arrow-left">
-        {{ t('actions.back') }}
-      </Button>
+      <Button :as="RouterLink" to="/keys" theme="secondary" icon="heroicons:arrow-left">Back to access keys</Button>
     </template>
 
     <form class="mx-auto max-w-4xl space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-xs" @submit.prevent>
@@ -15,12 +13,12 @@
           <template #button>
             <MenuButton>
               <Button theme="primary" icon="zondicons:add-solid" :no-padding="!big" :class="big || 'px-2 py-1 text-xs'">
-                {{ t('labels.addRule') }}
+                Add rule
               </Button>
             </MenuButton>
           </template>
           <div class="block w-full cursor-default px-2 py-1.5 text-left text-xs font-light text-gray-500 italic">
-            {{ t('labels.pickAnIndex') }}
+            Pick an index below...
           </div>
           <MenuItem v-for="indexUid of availableIndexes" :key="indexUid" v-slot="{ active }">
             <button
@@ -41,7 +39,7 @@
       <template v-else>
         <UniqueId as="section" v-slot="{ id }" class="space-y-1">
           <header class="flex items-center justify-between">
-            <Label :for="id">{{ t('labels.searchRules') }}</Label>
+            <Label :for="id">Search Rules</Label>
             <AddRuleMenu />
           </header>
         </UniqueId>
@@ -56,7 +54,7 @@
             <Label :for="id" class="text-primary-800 text-sm font-light capitalize">
               {{ indexUid }}
             </Label>
-            <button v-tippy="t('labels.removeRule')" type="button" @click="searchRulesMap.delete(indexUid)">
+            <button v-tippy="'Remove rule'" type="button" @click="searchRulesMap.delete(indexUid)">
               <Icon name="wpf:full-trash" />
             </button>
           </header>
@@ -65,7 +63,7 @@
             v-model="rules.filter"
             :placeholder="
               placeholders.has(indexUid)
-                ? t('placeholders.example', {
+                ? formatMessage('Example: {example}', {
                     example: placeholders.get(indexUid),
                   })
                 : undefined
@@ -75,7 +73,7 @@
           <div v-if="filterStats.has(indexUid)" class="text-xs">
             <span class="text-green-600 italic">
               {{
-                t('hints.matchingDocuments', {
+                formatMessage('Matching documents: {nbFilteredDocuments}/{nbTotalDocuments}', {
                   nbFilteredDocuments: (filterStats.get(indexUid) as FilterStat)[0],
                   nbTotalDocuments: (filterStats.get(indexUid) as FilterStat)[1],
                 })
@@ -87,12 +85,10 @@
               :to="`/indexes/${indexUid}/documents?tenantToken=${jwt}`"
               class="text-primary-700 hover:text-primary-800 italic"
               target="_blank">
-              {{ t('labels.preview') }}
+              Preview
             </RouterLink>
           </div>
-          <span v-else class="text-xs text-red-600 italic">
-            {{ t('hints.invalidFilterQuery') }}
-          </span>
+          <span v-else class="text-xs text-red-600 italic">Filter query looks invalid</span>
         </UniqueId>
 
         <UniqueId
@@ -100,7 +96,7 @@
           as="section"
           v-slot="{ id }"
           class="space-y-1 *:block *:w-full">
-          <Label required :for="id">{{ t('labels.key') }}</Label>
+          <Label required :for="id">Signing key</Label>
           <Select required v-model="keyToUse">
             <option />
             <option v-for="key of keys.results" :value="key">
@@ -111,12 +107,10 @@
 
         <UniqueId v-if="jwt" as="section" v-slot="{ id }" class="space-y-1">
           <header class="flex items-center justify-between">
-            <Label :for="id">{{ t('labels.expiresAt') }}</Label>
+            <Label :for="id">Expires</Label>
             <div>
               <label class="inline-flex cursor-pointer items-center gap-2">
-                <span class="text-sm font-light text-gray-600 italic">
-                  {{ t('labels.neverExpires') }}
-                </span>
+                <span class="text-sm font-light text-gray-600 italic">Never</span>
                 <input type="checkbox" v-model="neverExpires" class="form-checkbox" />
               </label>
             </div>
@@ -133,7 +127,7 @@
 
         <section v-if="jwt" class="rounded-md bg-green-100 p-4 shadow-md">
           <header class="flex items-center justify-between pb-2">
-            <h4 class="font-medium">{{ t('labels.jwt') }}</h4>
+            <h4 class="font-medium">Here is your tenant token:</h4>
             <ClipboardButton :source="jwt" class="size-6 shrink-0" />
           </header>
           <p class="font-mono text-sm break-words">
@@ -175,7 +169,6 @@ type FilterRule = { filter: string }
 type FilterStat = [NbFilteredDocuments, NbTotalDocuments]
 
 const [DefineAddRuleMenu, AddRuleMenu] = createReusableTemplate()
-const { t } = useI18n()
 const meili = useMeiliClient()
 const searchRulesMap = reactive(new Map<string, FilterRule>())
 const placeholders = reactive(new Map<string, string | null>())
@@ -209,7 +202,7 @@ const [indexes, keys] = await Promise.all([
   meili.getKeys(),
 ])
 const availableIndexes = computed(() => indexes.filter((indexUid) => ![...searchRulesMap.keys()].includes(indexUid)))
-useHead({ title: t('title') })
+useHead({ title: 'Generate tenant token' })
 
 const addSearchRule = async (indexUid: string) => {
   searchRulesMap.set(indexUid, { filter: '' })
@@ -283,26 +276,3 @@ watchArray(
   },
 )
 </script>
-
-<i18n>
-en:
-  title: Generate tenant token
-  subtitle: Create a scoped search token from an existing API key.
-  labels:
-    key: Signing key
-    searchRules: Search Rules
-    addRule: Add rule
-    removeRule: Remove rule
-    jwt: "Here is your tenant token:"
-    expiresAt: Expires
-    neverExpires: Never
-    pickAnIndex: Pick an index below...
-    preview: Preview
-  actions:
-    back: Back to access keys
-  placeholders:
-    example: "Example: {example}"
-  hints:
-    matchingDocuments: "Matching documents: {nbFilteredDocuments}/{nbTotalDocuments}"
-    invalidFilterQuery: Filter query looks invalid
-</i18n>

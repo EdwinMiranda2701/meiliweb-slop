@@ -2,7 +2,7 @@
   <PromisifiedDialog :title v-slot="{ resolve, close }">
     <form class="space-y-4" @submit.prevent="resolve(newindexUid)" @reset.prevent="close()">
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label required :for="id">{{ t('labels.indexUid') }}</Label>
+        <Label required :for="id">Index name</Label>
         <input v-model="newindexUid" required v-focus autocomplete="off" type="text" class="form-input" />
       </UniqueId>
 
@@ -24,12 +24,5 @@ type Props = {
   indexUid?: string
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const newindexUid = ref(props.indexUid ?? '')
 </script>
-
-<i18n>
-en:
-  labels:
-    indexUid: Index name
-</i18n>

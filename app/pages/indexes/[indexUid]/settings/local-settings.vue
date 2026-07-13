@@ -1,8 +1,6 @@
 <template>
   <section class="space-y-4">
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Local settings</h3>
 
     <AttributesAsDateTimeEditor :index-uid="indexUid" />
     <AttributesAsBadgesEditor :index-uid="indexUid" />
@@ -17,14 +15,7 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
-
 useHead({
-  title: `${t('title')} - ${props.indexUid}`,
+  title: `${'Local settings'} - ${props.indexUid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Local settings
-</i18n>

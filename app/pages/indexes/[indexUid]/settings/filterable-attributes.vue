@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
+      Filterable attributes
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#filterable-attributes" />
     </h3>
 
@@ -9,18 +9,19 @@
       {{ error }}
     </Alert>
 
-    <Alert theme="warning" :title="t('notice.title')">
-      {{ t('notice.text') }}
+    <Alert theme="warning" :title="'Caution'">
+      Updating filterable attributes will re-index all documents in the index, which can take some time. We recommend
+      updating your index settings first and then adding documents as this reduces RAM consumption.
     </Alert>
 
     <div class="overflow-hidden rounded-xl border border-gray-200">
       <table class="min-w-full divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50">
           <tr>
-            <th class="py-2 pr-2 pl-4 text-left font-medium text-gray-700">{{ t('table.pattern') }}</th>
-            <th class="px-2 py-2 text-center font-medium text-gray-700">{{ t('table.facetSearch') }}</th>
-            <th class="px-2 py-2 text-center font-medium text-gray-700">{{ t('table.equality') }}</th>
-            <th class="px-2 py-2 text-center font-medium text-gray-700">{{ t('table.comparison') }}</th>
+            <th class="py-2 pr-2 pl-4 text-left font-medium text-gray-700">Attribute / Pattern</th>
+            <th class="px-2 py-2 text-center font-medium text-gray-700">Facet search</th>
+            <th class="px-2 py-2 text-center font-medium text-gray-700">Equality filter</th>
+            <th class="px-2 py-2 text-center font-medium text-gray-700">Comparison filter</th>
             <th class="py-2 pr-4 pl-2 text-right font-medium text-gray-700"></th>
           </tr>
         </thead>
@@ -31,7 +32,7 @@
                 v-model="row.pattern"
                 type="text"
                 class="form-input w-full text-sm"
-                :placeholder="t('placeholders.pattern')" />
+                :placeholder="'e.g. genre or price.*'" />
             </td>
             <td class="px-2 py-1.5 text-center">
               <input v-model="row.facetSearch" type="checkbox" class="form-checkbox" />
@@ -53,16 +54,14 @@
           </tr>
           <tr v-if="rows.length === 0">
             <td colspan="5" class="px-4 py-4 text-center text-sm text-gray-400 italic">
-              {{ t('emptyState') }}
+              No filterable attributes configured
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <Button type="button" theme="secondary" icon="mdi:plus" size="small" @click="addRow()">
-      {{ t('actions.addPattern') }}
-    </Button>
+    <Button type="button" theme="secondary" icon="mdi:plus" size="small" @click="addRow()">Add pattern</Button>
 
     <footer class="flex flex-col items-center justify-end sm:flex-row">
       <Buttons>
@@ -86,8 +85,6 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 
@@ -114,17 +111,17 @@ const removeRow = (index: number) => {
 }
 
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Updating filterable attributes',
+    text: 'Please wait...',
   })
   await handle(async () => {
     toast.spawn()
@@ -132,55 +129,25 @@ const submit = async () => {
     const encoded = encodeFilterableAttributes(cleanRows)
     await processTask(() => index.updateFilterableAttributes(encoded), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         savedRows.value = cleanRows.map((r) => ({ ...r }))
         rows.value = cleanRows.map((r) => ({ ...r }))
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: `${t('title')} - ${index.uid}`,
+  title: `${'Filterable attributes'} - ${index.uid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Filterable attributes
-  table:
-    pattern: Attribute / Pattern
-    facetSearch: Facet search
-    equality: Equality filter
-    comparison: Comparison filter
-  placeholders:
-    pattern: "e.g. genre or price.*"
-  actions:
-    addPattern: Add pattern
-  emptyState: No filterable attributes configured
-  toasts:
-    success:
-      title: Updating filterable attributes
-      pendingText: Please wait...
-      doneText: Done.
-    error:
-      title: Error while updating filterable attributes
-      canceledText: Task was canceled.
-      failedText: Task failed.
-  confirmations:
-    submit: Do you want to update your settings?
-  notice:
-    title: Caution
-    text: Updating filterable attributes will re-index all documents in the index, which can take some time.
-          We recommend updating your index settings first and then adding documents as this reduces RAM consumption.
-</i18n>

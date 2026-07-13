@@ -14,15 +14,15 @@
       </section>
     </DefineCard>
 
-    <Card :title="t('titles.version')" icon="material-symbols:conversion-path">
+    <Card :title="'Meilisearch Version'" icon="material-symbols:conversion-path">
       {{ version.pkgVersion }}
     </Card>
 
-    <Card :title="t('titles.dbSize')" icon="gravity-ui:database-fill">
+    <Card :title="'Database size'" icon="gravity-ui:database-fill">
       {{ filesize(stats.databaseSize).human() }}
     </Card>
 
-    <Card :title="t('titles.lastUpdatedAt')" icon="bi:clock-fill">
+    <Card :title="'Last updated'" icon="bi:clock-fill">
       {{ formatDate(stats.lastUpdate) }}
     </Card>
   </div>
@@ -35,15 +35,6 @@ import { useDateFormatter, useMeiliClient } from '~/composables'
 
 const [DefineCard, Card] = createReusableTemplate()
 const meili = useMeiliClient()
-const { t } = useI18n()
 const { formatDate } = useDateFormatter()
 const [version, stats] = await Promise.all([meili.getVersion(), meili.getStats()])
 </script>
-
-<i18n>
-en:
-  titles:
-    dbSize: Database size
-    version: Meilisearch Version
-    lastUpdatedAt: Last updated
-</i18n>

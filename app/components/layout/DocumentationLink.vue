@@ -1,5 +1,10 @@
 <template>
-  <a v-tippy="t('hint')" target="meilidocs" :href :aria-label="t('hint')" class="text-gray-600 hover:text-gray-700">
+  <a
+    v-tippy="'Jump to Meilisearch documentation'"
+    target="meilidocs"
+    :href
+    :aria-label="'Jump to Meilisearch documentation'"
+    class="text-gray-600 hover:text-gray-700">
     <slot :icon="icon">
       <Icon :name="icon" />
     </slot>
@@ -11,11 +16,5 @@ type Props = {
   href: string
 }
 defineProps<Props>()
-const { t } = useI18n()
 const icon = 'material-symbols:help'
 </script>
-
-<i18n>
-en:
-  hint: Jump to Meilisearch documentation
-</i18n>

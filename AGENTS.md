@@ -9,7 +9,7 @@ Browser-based administration panel for [Meilisearch](https://www.meilisearch.com
 - TypeScript in strict mode
 - Vue Router with client-side history routing
 - Pinia for state and `@vueuse/core` `useLocalStorage` for persistence
-- Vue I18n; translations live in each component's `<i18n>` SFC block
+- English-only interface copy colocated directly in components
 - Tailwind CSS
 - The official `meilisearch` JavaScript client and `meilisearch-filters`
 - pnpm 11.11.0, selected and managed through Vite+
@@ -124,18 +124,12 @@ Store per-instance and per-index display preferences through `useIndexLocalSetti
 
 `~/composables`, `~/stores`, and `~/utils` expose barrel `index.ts` files. Import through those barrels, and update the appropriate barrel when adding a module.
 
-## Internationalization
+## Interface copy
 
-Translations are colocated with components in YAML SFC blocks:
-
-```vue
-<i18n>
-en:
-  title: My page
-</i18n>
-```
-
-Global strings live with the root application component. Do not create a central locale tree without discussion.
+- The interface is English-only. Write static user-facing text directly in templates and scripts.
+- Keep dynamic copy close to the component that uses it. Use typed maps for labels selected by runtime keys.
+- Use `formatMessage` from `~/utils` for English messages that interpolate several named values.
+- Do not introduce a localization framework or central copy catalogue without discussion.
 
 ## Styling
 
@@ -161,7 +155,7 @@ For browser-level verification, start Meiliweb with `vp dev`, connect through th
 
 - Do not add SSR-dependent code or a backend. The app must remain a deployable static SPA.
 - Do not bypass `useMeiliClient`; doing so breaks reactive credential switching.
-- Do not centralize component translations unless asked.
+- Do not centralize component copy unless asked.
 - Do not use deep imports where a project barrel exists.
 - Do not add a second state-management library; Pinia and `useLocalStorage` cover current needs.
 - Do not add or suggest smoke tests. Use focused checks tied to changed behavior.

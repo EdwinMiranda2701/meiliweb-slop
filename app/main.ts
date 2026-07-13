@@ -5,7 +5,6 @@ import 'tippy.js/dist/tippy.css'
 import { createHead } from '@unhead/vue/client'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import { createI18n } from 'vue-i18n'
 import VueTippy from 'vue-tippy'
 import VueSortable from 'vue3-sortablejs'
 
@@ -17,16 +16,9 @@ import { showError } from '~/runtime/app'
 const app = createApp(App)
 const pinia = createPinia()
 const head = createHead()
-const i18n = createI18n({
-  legacy: false,
-  locale: 'en',
-  fallbackLocale: 'en',
-})
-
 app.use(pinia)
 app.use(router)
 app.use(head)
-app.use(i18n)
 app.use(VueTippy)
 app.use(VueSortable)
 

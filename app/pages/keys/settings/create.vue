@@ -1,39 +1,35 @@
 <template>
-  <Layout :title="t('title')" :subtitle="t('subtitle')">
+  <Layout :title="'Create API Key'" :subtitle="'Choose the minimum access this key needs.'">
     <template #title-actions>
       <DocumentationLink href="https://www.meilisearch.com/docs/learn/security/managing_api_keys" />
     </template>
     <template #actions>
-      <Button :as="RouterLink" to="/keys" theme="secondary" icon="heroicons:arrow-left">
-        {{ t('actions.back') }}
-      </Button>
+      <Button :as="RouterLink" to="/keys" theme="secondary" icon="heroicons:arrow-left">Back to access keys</Button>
     </template>
 
     <div v-if="createdKey" class="mx-auto max-w-3xl space-y-5">
-      <Alert theme="success" :title="t('alerts.success.title')">
-        {{ t('alerts.success.description') }}
+      <Alert theme="success" :title="'Your key was successfully created!'">
+        Copy the key and store it somewhere secure before continuing.
       </Alert>
       <section class="space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-4">
-            <h2 class="font-semibold text-gray-900">{{ t('alerts.success.secretKey') }}</h2>
-            <ClipboardButton :source="createdKey.key" :copy-text="t('actions.copyKey')" class="size-5 shrink-0" />
+            <h2 class="font-semibold text-gray-900">Secret key</h2>
+            <ClipboardButton :source="createdKey.key" :copy-text="'Copy key'" class="size-5 shrink-0" />
           </div>
           <p class="rounded-lg bg-gray-50 p-3 font-mono text-sm break-all text-gray-700">{{ createdKey.key }}</p>
         </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-4">
-            <h2 class="font-semibold text-gray-900">{{ t('alerts.success.uid') }}</h2>
-            <ClipboardButton :source="createdKey.uid" :copy-text="t('actions.copyUid')" class="size-5 shrink-0" />
+            <h2 class="font-semibold text-gray-900">UID</h2>
+            <ClipboardButton :source="createdKey.uid" :copy-text="'Copy UID'" class="size-5 shrink-0" />
           </div>
           <p class="rounded-lg bg-gray-50 p-3 font-mono text-sm break-all text-gray-700">{{ createdKey.uid }}</p>
         </div>
       </section>
       <Buttons>
-        <Button :as="RouterLink" to="/keys" theme="secondary">{{ t('actions.done') }}</Button>
-        <Button theme="primary" icon="pajamas:doc-new" @click="createdKey = null">
-          {{ t('actions.createAnother') }}
-        </Button>
+        <Button :as="RouterLink" to="/keys" theme="secondary">Done</Button>
+        <Button theme="primary" icon="pajamas:doc-new" @click="createdKey = null">Create another key</Button>
       </Buttons>
     </div>
 
@@ -44,26 +40,28 @@
 
       <section class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
         <header>
-          <h2 class="text-lg font-semibold text-gray-900">{{ t('sections.details.title') }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ t('sections.details.description') }}</p>
+          <h2 class="text-lg font-semibold text-gray-900">Key details</h2>
+          <p class="mt-1 text-sm text-gray-500">Give this key a recognizable name so it is easy to identify later.</p>
         </header>
         <UniqueId as="div" v-slot="{ id }" class="space-y-1">
-          <Label :for="id">{{ t('labels.name') }}</Label>
+          <Label :for="id">Name</Label>
           <input :id v-focus v-model="key.name" class="form-input w-full" />
         </UniqueId>
         <UniqueId as="div" v-slot="{ id }" class="space-y-1">
-          <Label :for="id">{{ t('labels.description') }}</Label>
+          <Label :for="id">Description</Label>
           <Textarea :id v-model="key.description" class="w-full" />
         </UniqueId>
       </section>
 
       <section class="space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
         <header>
-          <h2 class="text-lg font-semibold text-gray-900">{{ t('sections.permissions.title') }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ t('sections.permissions.description') }}</p>
+          <h2 class="text-lg font-semibold text-gray-900">Permissions</h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Start with a common preset, then fine-tune individual actions if needed.
+          </p>
         </header>
         <fieldset class="space-y-2">
-          <legend class="font-medium">{{ t('labels.preset') }}</legend>
+          <legend class="font-medium">Permission preset</legend>
           <div class="grid gap-3 sm:grid-cols-3">
             <button
               v-for="preset of PERMISSION_PRESETS"
@@ -77,20 +75,22 @@
                   : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
               "
               @click="applyPreset(preset)">
-              <span class="block text-sm font-semibold text-gray-900">{{ t(`presets.${preset}.title`) }}</span>
-              <span class="mt-1 block text-xs leading-4 text-gray-500">{{ t(`presets.${preset}.description`) }}</span>
+              <span class="block text-sm font-semibold text-gray-900">{{ PERMISSION_PRESET_COPY[preset].title }}</span>
+              <span class="mt-1 block text-xs leading-4 text-gray-500">
+                {{ PERMISSION_PRESET_COPY[preset].description }}
+              </span>
             </button>
           </div>
         </fieldset>
 
         <div class="space-y-3 border-t border-gray-100 pt-4">
           <div>
-            <h3 class="font-medium">{{ t('labels.actions') }}</h3>
-            <p class="mt-0.5 text-xs text-gray-500">{{ t('hints.toggleGroup') }}</p>
+            <h3 class="font-medium">Actions</h3>
+            <p class="mt-0.5 text-xs text-gray-500">Select a category name to toggle the whole group.</p>
           </div>
           <DefineActionCheckbox v-slot="{ action }">
             <UniqueId
-              v-tippy="t(`keyActions.${action}.description`)"
+              v-tippy="KEY_ACTION_COPY[action]?.description"
               as="div"
               class="flex items-center gap-1"
               v-slot="{ id }">
@@ -99,7 +99,7 @@
                 :for="id"
                 class="cursor-pointer rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2">
                 <Badge :theme="key.actions.includes(action) ? 'success' : 'neutral'">
-                  {{ t(`keyActions.${action}.label`) }}
+                  {{ KEY_ACTION_COPY[action]?.label }}
                 </Badge>
               </Label>
             </UniqueId>
@@ -112,7 +112,7 @@
                   type="button"
                   class="text-left font-medium hover:underline"
                   @click="toggleActions(group.actions)">
-                  {{ t(`labels.action.${group.label}`) }}
+                  {{ ACTION_GROUP_LABELS[group.label] }}
                 </button>
               </dt>
               <dd class="flex flex-wrap items-center gap-3">
@@ -127,15 +127,15 @@
 
       <section class="space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
         <header>
-          <h2 class="text-lg font-semibold text-gray-900">{{ t('sections.scope.title') }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ t('sections.scope.description') }}</p>
+          <h2 class="text-lg font-semibold text-gray-900">Scope and expiration</h2>
+          <p class="mt-1 text-sm text-gray-500">Limit where the key works and how long it remains valid.</p>
         </header>
         <UniqueId as="div" v-slot="{ id }" class="space-y-2">
           <div class="flex items-center justify-between gap-4">
-            <Label :for="id">{{ t('labels.indexes') }}</Label>
+            <Label :for="id">Indexes</Label>
             <label class="inline-flex cursor-pointer items-center gap-2">
               <input type="checkbox" v-model="key.indexes" value="*" class="form-checkbox" />
-              <span class="text-sm text-gray-600">{{ t('labels.allIndexes') }}</span>
+              <span class="text-sm text-gray-600">All indexes</span>
             </label>
           </div>
           <MultiCombobox
@@ -147,10 +147,10 @@
 
         <UniqueId as="div" v-slot="{ id }" class="space-y-2 border-t border-gray-100 pt-4">
           <div class="flex items-center justify-between gap-4">
-            <Label :for="id">{{ t('labels.expiresAt') }}</Label>
+            <Label :for="id">Expires</Label>
             <label class="inline-flex cursor-pointer items-center gap-2">
               <input type="checkbox" v-model="neverExpires" class="form-checkbox" />
-              <span class="text-sm text-gray-600">{{ t('labels.neverExpires') }}</span>
+              <span class="text-sm text-gray-600">Never</span>
             </label>
           </div>
           <input
@@ -161,18 +161,17 @@
             class="form-input w-full" />
         </UniqueId>
 
-        <Alert v-if="hasBroadAccess" theme="warning" :title="t('alerts.broadAccess.title')">
-          {{ t('alerts.broadAccess.description') }}
+        <Alert v-if="hasBroadAccess" theme="warning" :title="'Broad access'">
+          This key has full permissions or combines access to every index with no expiration. Only use this for trusted
+          applications.
         </Alert>
       </section>
 
       <footer class="flex items-center justify-between gap-4">
-        <Button type="reset" theme="secondary" :disabled="!modified || loading">{{ t('actions.reset') }}</Button>
+        <Button type="reset" theme="secondary" :disabled="!modified || loading">Reset</Button>
         <Buttons>
-          <Button :as="RouterLink" to="/keys" theme="secondary">{{ t('actions.cancel') }}</Button>
-          <Button type="submit" theme="primary" :disabled="!canSubmit || loading" :loading>
-            {{ t('actions.create') }}
-          </Button>
+          <Button :as="RouterLink" to="/keys" theme="secondary">Cancel</Button>
+          <Button type="submit" theme="primary" :disabled="!canSubmit || loading" :loading>Create API key</Button>
         </Buttons>
       </footer>
     </form>
@@ -199,7 +198,6 @@ import type { ComputedRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
 const [DefineActionCheckbox, ActionCheckbox] = createReusableTemplate()
-const { t } = useI18n()
 const { loading, error, handle } = useFormSubmit()
 const factory = () => ({
   name: '',
@@ -238,6 +236,85 @@ const TASK_ACTIONS = ['tasks.get', 'tasks.cancel', 'tasks.delete']
 const KEY_ACTIONS = ['keys.get', 'keys.create', 'keys.update', 'keys.delete']
 const SETTINGS_ACTIONS = ['settings.get', 'settings.update']
 const MISC_ACTIONS = ['version', 'stats.get', 'dumps.create', 'snapshots.create']
+const ACTION_GROUP_LABELS: Record<string, string> = {
+  search: 'Search',
+  documents: 'Documents',
+  indexes: 'Indexes',
+  tasks: 'Tasks',
+  keys: 'Keys',
+  settings: 'Settings',
+  misc: 'Misc.',
+}
+const KEY_ACTION_COPY: Record<string, { label: string; description: string }> = {
+  search: { label: 'SEARCH', description: 'Provides access to both POST and GET search endpoints' },
+  'documents.get': {
+    label: 'GET',
+    description:
+      'Provides access to the get one document, get documents with POST, and get documents with GET endpoints.',
+  },
+  'documents.add': {
+    label: 'ADD',
+    description: 'Provides access to the add documents and update documents endpoints.',
+  },
+  'documents.delete': {
+    label: 'DELETE',
+    description:
+      'Provides access to the delete one document, delete all documents, batch delete, and delete by filter endpoints.',
+  },
+  'indexes.get': {
+    label: 'GET',
+    description:
+      'Provides access to the get one index and list all indexes endpoints. Non-authorized indexes will be omitted from the response.',
+  },
+  'indexes.create': { label: 'CREATE', description: 'Provides access to the create index endpoint.' },
+  'indexes.update': { label: 'UPDATE', description: 'Provides access to the update index endpoint.' },
+  'indexes.delete': { label: 'DELETE', description: 'Provides access to the delete index endpoint.' },
+  'indexes.swap': {
+    label: 'SWAP',
+    description: 'Provides access to the swap indexes endpoint. Non-authorized indexes will not be swapped.',
+  },
+  'tasks.get': {
+    label: 'GET',
+    description:
+      'Provides access to the get one task and get tasks endpoints. Tasks from non-authorized indexes will be omitted from the response.',
+  },
+  'tasks.cancel': {
+    label: 'CANCEL',
+    description:
+      'Provides access to the cancel tasks endpoint. Tasks from non-authorized indexes will not be canceled.',
+  },
+  'tasks.delete': {
+    label: 'DELETE',
+    description: 'Provides access to the delete tasks endpoint. Tasks from non-authorized indexes will not be deleted.',
+  },
+  'settings.get': {
+    label: 'GET',
+    description: 'Provides access to the get settings endpoint and equivalents for all subroutes.',
+  },
+  'settings.update': {
+    label: 'UPDATE',
+    description:
+      'Provides access to the update settings and reset settings endpoints and equivalents for all subroutes.',
+  },
+  'keys.get': { label: 'GET', description: 'Provides access to the get all keys endpoint.' },
+  'keys.create': { label: 'CREATE', description: 'Provides access to the create key endpoint.' },
+  'keys.update': { label: 'UPDATE', description: 'Provides access to the update key endpoint.' },
+  'keys.delete': { label: 'DELETE', description: 'Provides access to the delete key endpoint.' },
+  version: { label: 'VERSION', description: 'Provides access to the get Meilisearch version endpoint.' },
+  'stats.get': {
+    label: 'STATS',
+    description:
+      'Provides access to the get stats of an index endpoint and the get stats of all indexes endpoint. For the latter, non-authorized indexes are omitted from the response.',
+  },
+  'dumps.create': {
+    label: 'CREATE DUMP',
+    description: 'Provides access to the create dump endpoint. Not restricted by indexes.',
+  },
+  'snapshots.create': {
+    label: 'CREATE SNAPSHOT',
+    description: 'Provides access to the create dump endpoint. Not restricted by indexes.',
+  },
+}
 const ACTION_GROUPS = [
   { label: 'search', actions: ['search'] },
   { label: 'documents', actions: DOCUMENT_ACTIONS },
@@ -249,6 +326,11 @@ const ACTION_GROUPS = [
 ]
 const PERMISSION_PRESETS = ['search', 'documents', 'admin'] as const
 type PermissionPreset = (typeof PERMISSION_PRESETS)[number]
+const PERMISSION_PRESET_COPY: Record<PermissionPreset, { title: string; description: string }> = {
+  search: { title: 'Search only', description: 'Run searches without changing indexes or documents.' },
+  documents: { title: 'Manage documents', description: 'Read, add, update, and delete documents.' },
+  admin: { title: 'Full administration', description: 'Unrestricted access to every action and index.' },
+}
 const sameActions = (actions: string[]) =>
   actions.length === self.key.actions.length && actions.every((action) => self.key.actions.includes(action))
 const activePreset = computed(() => {
@@ -289,19 +371,19 @@ watchArray(
 const submit = async () => {
   self.createdKey = null
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
+    title: 'Creating your key...',
   })
   await handle(async () => {
     toast.spawn()
     try {
       self.createdKey = await meili.createKey(self.key)
-      toast.update({ ...TOAST_SUCCESS(t) })
+      toast.update({ ...TOAST_SUCCESS() })
       reset(factory())
     } catch (e) {
       toast.update({
-        ...TOAST_FAILURE(t),
+        ...TOAST_FAILURE(),
       })
       throw e
     }
@@ -310,151 +392,5 @@ const submit = async () => {
 
 const { createdKey } = toRefs(self)
 const indexes = (await meili.getRawIndexes({ limit: 1000 })).results.map(({ uid }) => uid)
-useHead({ title: t('title') })
+useHead({ title: 'Create API Key' })
 </script>
-
-<i18n>
-en:
-  title: Create API Key
-  subtitle: Choose the minimum access this key needs.
-  toasts:
-    success:
-      title: Creating your key...
-    titles:
-      error: An error occurred.
-    texts:
-      pleaseWait: Please wait...
-      done: Done.
-  alerts:
-      success:
-        title: Your key was successfully created!
-        description: Copy the key and store it somewhere secure before continuing.
-        uid: UID
-        secretKey: Secret key
-      broadAccess:
-        title: Broad access
-        description: This key has full permissions or combines access to every index with no expiration. Only use this for trusted applications.
-  sections:
-    details:
-      title: Key details
-      description: Give this key a recognizable name so it is easy to identify later.
-    permissions:
-      title: Permissions
-      description: Start with a common preset, then fine-tune individual actions if needed.
-    scope:
-      title: Scope and expiration
-      description: Limit where the key works and how long it remains valid.
-  labels:
-    name: Name
-    description: Description
-    indexes: Indexes
-    actions: Actions
-    expiresAt: Expires
-    allIndexes: All indexes
-    neverExpires: Never
-    preset: Permission preset
-    action:
-      search: Search
-      documents: Documents
-      indexes: Indexes
-      tasks: Tasks
-      keys: Keys
-      settings: Settings
-      misc: Misc.
-  presets:
-    search:
-      title: Search only
-      description: Run searches without changing indexes or documents.
-    documents:
-      title: Manage documents
-      description: Read, add, update, and delete documents.
-    admin:
-      title: Full administration
-      description: Unrestricted access to every action and index.
-  actions:
-    back: Back to access keys
-    cancel: Cancel
-    reset: Reset
-    create: Create API key
-    createAnother: Create another key
-    done: Done
-    copyKey: Copy key
-    copyUid: Copy UID
-  hints:
-    toggleGroup: Select a category name to toggle the whole group.
-  keyActions:
-    search:
-      label: SEARCH
-      description: Provides access to both POST and GET search endpoints
-    documents:
-      get:
-        label: GET
-        description: Provides access to the get one document, get documents with POST, and get documents with GET endpoints.
-      add:
-        label: ADD
-        description: Provides access to the add documents and update documents endpoints.
-      delete:
-        label: DELETE
-        description: Provides access to the delete one document, delete all documents, batch delete, and delete by filter endpoints.
-    indexes:
-      get:
-        label: GET
-        description: Provides access to the get one index and list all indexes endpoints. Non-authorized indexes will be omitted from the response.
-      create:
-        label: CREATE
-        description: Provides access to the create index endpoint.
-      update:
-        label: UPDATE
-        description: Provides access to the update index endpoint.
-      delete:
-        label: DELETE
-        description: Provides access to the delete index endpoint.
-      swap:
-        label: SWAP
-        description: Provides access to the swap indexes endpoint. Non-authorized indexes will not be swapped.
-    tasks:
-      get:
-        label: GET
-        description: Provides access to the get one task and get tasks endpoints. Tasks from non-authorized indexes will be omitted from the response.
-      cancel:
-        label: CANCEL
-        description: Provides access to the cancel tasks endpoint. Tasks from non-authorized indexes will not be canceled.
-      delete:
-        label: DELETE
-        description: Provides access to the delete tasks endpoint. Tasks from non-authorized indexes will not be deleted.
-    settings:
-      get:
-        label: GET
-        description: Provides access to the get settings endpoint and equivalents for all subroutes.
-      update:
-        label: UPDATE
-        description: Provides access to the update settings and reset settings endpoints and equivalents for all subroutes.
-    keys:
-      get:
-        label: GET
-        description: Provides access to the get all keys endpoint.
-      create:
-        label: CREATE
-        description: Provides access to the create key endpoint.
-      update:
-        label: UPDATE
-        description: Provides access to the update key endpoint.
-      delete:
-        label: DELETE
-        description: Provides access to the delete key endpoint.
-    version:
-      label: VERSION
-      description: Provides access to the get Meilisearch version endpoint.
-    stats:
-      get:
-        label: STATS
-        description: Provides access to the get stats of an index endpoint and the get stats of all indexes endpoint. For the latter, non-authorized indexes are omitted from the response.
-    dumps:
-      create:
-        label: CREATE DUMP
-        description: Provides access to the create dump endpoint. Not restricted by indexes.
-    snapshots:
-      create:
-        label: CREATE SNAPSHOT
-        description: Provides access to the create dump endpoint. Not restricted by indexes.
-</i18n>

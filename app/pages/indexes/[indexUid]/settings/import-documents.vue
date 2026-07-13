@@ -1,20 +1,18 @@
 <template>
   <form class="space-y-4" @submit.prevent="submit()">
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Import documents</h3>
 
     <Alert v-if="error" dismissable theme="danger" @close="error = null">
       {{ error }}
     </Alert>
 
     <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
-      <Label required :for="id">{{ t('labels.pickAFile') }}</Label>
+      <Label required :for="id">File to import</Label>
       <input type="file" required class="form-input w-full" @change="selectFile" />
     </UniqueId>
 
     <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
-      <Label required :for="id">{{ t('labels.contentType') }}</Label>
+      <Label required :for="id">Content type</Label>
       <Select :id="id" v-model="contentType" class="w-full">
         <option value="application/json">application/json</option>
         <option value="application/x-ndjson">application/x-ndjson</option>
@@ -23,18 +21,16 @@
     </UniqueId>
 
     <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
-      <Label required :for="id">{{ t('labels.updateMode') }}</Label>
+      <Label required :for="id">Import mode</Label>
       <Select :id="id" v-model="updateMode" class="w-full">
-        <option value="replace">{{ t('updateModes.replace') }}</option>
-        <option value="update">{{ t('updateModes.update') }}</option>
+        <option value="replace">Replace (drops document if exists, replaces by the new one)</option>
+        <option value="update">Update (adds document if not exists, only updates properties otherwise)</option>
       </Select>
     </UniqueId>
 
     <footer class="flex flex-col items-center justify-end sm:flex-row">
       <Buttons>
-        <Button type="submit" :disabled="!file" :loading icon="tabler:database-import">
-          {{ t('actions.import') }}
-        </Button>
+        <Button type="submit" :disabled="!file" :loading icon="tabler:database-import">Import</Button>
       </Buttons>
     </footer>
   </form>
@@ -60,7 +56,6 @@ type Props = {
 }
 
 const props = defineProps<Props>()
-const { t } = useI18n()
 const client = useMeiliClient()
 const { updateMode } = useIndexLocalSettings(props.indexUid)
 const { loading, error, handle } = useFormSubmit()
@@ -79,19 +74,19 @@ const selectFile = (event: Event) => {
 }
 
 const submit = async () => {
-  if (!(await confirm({ text: t('confirmations.import') }))) {
+  if (!(await confirm({ text: 'Do you want to import these documents?' }))) {
     return
   }
   const toast = createToast({
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Importing documents',
+    text: 'Reading your file...',
     ttl: 0,
     icon: 'fluent:spinner-ios-16-filled',
     iconClasses: 'animate-spin',
   })
   await handle(async () => {
     const documents = await readFileAsText(self.file)
-    toast.update({ text: t('toasts.success.uploadText') })
+    toast.update({ text: 'Uploading documents...' })
     let enqueuedTask: EnqueuedTask
     try {
       enqueuedTask = await match(self.updateMode, [
@@ -109,9 +104,9 @@ const submit = async () => {
     toast.update({
       ttl: 5000,
       text: match(task.status, [
-        ['succeeded', t('toasts.success.doneText')],
-        ['canceled', t('toasts.error.canceledText')],
-        [match.default, t('toasts.error.failedText')],
+        ['succeeded', 'Done.'],
+        ['canceled', 'Task was canceled.'],
+        [match.default, 'Task failed.'],
       ]),
       icon: match(task.status, [
         ['succeeded', 'lets-icons:check-fill'],
@@ -136,32 +131,6 @@ const submit = async () => {
 
 const { contentType, file } = toRefs(self)
 useHead({
-  title: `${t('title')} - ${props.indexUid}`,
+  title: `${'Import documents'} - ${props.indexUid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Import documents
-  labels:
-    pickAFile: File to import
-    contentType: Content type
-    updateMode: Import mode
-  updateModes:
-    replace: Replace (drops document if exists, replaces by the new one)
-    update: Update (adds document if not exists, only updates properties otherwise)
-  actions:
-    import: Import
-  toasts:
-    success:
-      title: Importing documents
-      pendingText: Reading your file...
-      uploadText: Uploading documents...
-      doneText: Done.
-    error:
-      title: Error while importing documents
-      canceledText: Task was canceled.
-      failedText: Task failed.
-  confirmations:
-    import: Do you want to import these documents?
-</i18n>

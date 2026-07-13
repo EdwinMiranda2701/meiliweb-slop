@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
+      Dictionary
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#dictionary" />
     </h3>
 
@@ -10,7 +10,7 @@
     </Alert>
 
     <UniqueId as="div" v-slot="{ id }" class="space-y-1 *:block">
-      <Label :for="id">{{ t('labels.dictionaryWords') }}</Label>
+      <Label :for="id">Dictionary words, separated by new lines</Label>
       <Textarea class="h-72 w-full" v-model="editableDictionary" />
     </UniqueId>
     <footer class="flex flex-col items-center justify-end sm:flex-row">
@@ -38,12 +38,10 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Do you want to update your dictionary?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
@@ -60,51 +58,33 @@ const editableDictionary = computed({
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Updating dictionary',
+    text: 'Please wait...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => index.updateDictionary(self.dictionary), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.dictionary)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: `${t('title')} - ${index.uid}`,
+  title: `${'Dictionary'} - ${index.uid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Dictionary
-  labels:
-    dictionaryWords: Dictionary words, separated by new lines
-  toasts:
-    success:
-      title: Updating dictionary
-      pendingText: Please wait...
-      doneText: Done.
-    error:
-      title: Error while updating dictionary
-      canceledText: Task was canceled.
-      failedText: Task failed.
-  confirmations:
-    submit: Do you want to update your dictionary?
-</i18n>

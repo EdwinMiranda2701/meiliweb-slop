@@ -1,11 +1,13 @@
 <template>
-  <Layout :title="t('title')" :subtitle="t('subtitle')">
+  <Layout
+    :title="'Experimental features'"
+    :subtitle="'Enable or disable experimental features for this Meilisearch instance.'">
     <template #title-actions>
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/experimental_features" />
     </template>
 
-    <Alert v-if="loadError" theme="danger" :title="t('errors.unavailable.title')">
-      {{ t('errors.unavailable.text') }}
+    <Alert v-if="loadError" theme="danger" :title="'Experimental features unavailable'">
+      This Meilisearch instance does not expose the experimental features endpoint. It may be running an older version.
     </Alert>
 
     <ul v-else class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white shadow-xs">
@@ -33,15 +35,14 @@ import type { RuntimeTogglableFeatures } from 'meilisearch'
 
 // The set of supported features depends on the running Meilisearch version, so we list them
 // dynamically from the API instead of hardcoding. Keys are typed loosely because a newer
-// instance may report features unknown to our TS types and i18n catalogue.
+// instance may report features unknown to our TS types and copy catalogue.
 type FeatureMap = Record<string, boolean>
 
-const { t, te } = useI18n()
 const meili = useMeiliClient()
 const { createToast } = useToasts()
 
 // Register lifecycle-bound composables before the first `await` so they keep their component context.
-useHead({ title: t('title') })
+useHead({ title: 'Experimental features' })
 
 const self = reactive({
   features: {} as FeatureMap,
@@ -73,6 +74,57 @@ const KNOWN_ORDER = [
   'foreignKeys',
 ]
 
+const FEATURE_COPY: Record<string, { label: string; description: string }> = {
+  metrics: {
+    label: 'Metrics endpoint',
+    description: 'Exposes the /metrics endpoint for Prometheus monitoring.',
+  },
+  logsRoute: {
+    label: 'Logs route',
+    description: 'Enables the /logs route to customise log output at runtime.',
+  },
+  editDocumentsByFunction: {
+    label: 'Edit documents by function',
+    description: 'Allows updating documents with a function expression via the document edition endpoint.',
+  },
+  containsFilter: {
+    label: 'CONTAINS filter operator',
+    description: 'Enables the CONTAINS operator in filter expressions.',
+  },
+  dynamicSearchRules: {
+    label: 'Dynamic search rules',
+    description: 'Enables dynamic search rules and the related routes.',
+  },
+  network: {
+    label: 'Network',
+    description: 'Enables the /network route and distributed, federated search across remote instances.',
+  },
+  getTaskDocumentsRoute: {
+    label: 'Task documents route',
+    description: 'Enables retrieving the documents associated with a task.',
+  },
+  taskQueueCompactionRoute: {
+    label: 'Task queue compaction route',
+    description: 'Enables the route to compact the task queue database.',
+  },
+  compositeEmbedders: {
+    label: 'Composite embedders',
+    description: 'Enables composite embedders combining multiple embedding sources.',
+  },
+  chatCompletions: {
+    label: 'Chat completions',
+    description: 'Enables chat completion capabilities.',
+  },
+  multimodal: {
+    label: 'Multimodal search',
+    description: 'Enables multimodal search across images and other media.',
+  },
+  foreignKeys: {
+    label: 'Foreign keys',
+    description: 'Enables foreign key support for document hydration.',
+  },
+}
+
 const sortedFeatures = computed(() => {
   const keys = Object.keys(self.features ?? {})
   const known = KNOWN_ORDER.filter((key) => keys.includes(key))
@@ -80,11 +132,9 @@ const sortedFeatures = computed(() => {
   return [...known, ...unknown]
 })
 
-// Unknown features can be returned by newer Meilisearch versions. Check before translating
-// so vue-i18n does not warn while we fall back to a humanized label.
-const translate = (key: string) => (te(key) ? t(key) : null)
-const labelFor = (key: string) => translate(`features.${key}.label`) ?? humanize(key)
-const descriptionFor = (key: string) => translate(`features.${key}.description`) ?? ''
+// Unknown features can be returned by newer Meilisearch versions, so humanize their keys.
+const labelFor = (key: string) => FEATURE_COPY[key]?.label ?? humanize(key)
+const descriptionFor = (key: string) => FEATURE_COPY[key]?.description ?? ''
 
 const pending = reactive(new Set<string>())
 
@@ -94,17 +144,20 @@ const toggle = async (key: string, value: boolean) => {
   pending.add(key)
 
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
-    title: t('toasts.updating', { feature: labelFor(key) }),
+    ...TOAST_PLEASEWAIT(),
+    title: formatMessage('Updating {feature}...', { feature: labelFor(key) }),
   })
 
   try {
     // PATCH is partial: send only the toggled key. This is not an async task.
     await meili.updateExperimentalFeatures({ [key]: value } as unknown as RuntimeTogglableFeatures)
-    toast.update({ ...TOAST_SUCCESS(t), title: t('toasts.updated', { feature: labelFor(key) }) })
+    toast.update({ ...TOAST_SUCCESS(), title: formatMessage('{feature} updated', { feature: labelFor(key) }) })
   } catch {
     self.features[key] = previous // rollback
-    toast.update({ ...TOAST_FAILURE(t), text: t('toasts.error', { feature: labelFor(key) }) })
+    toast.update({
+      ...TOAST_FAILURE(),
+      text: formatMessage('Could not update {feature}. The change was reverted.', { feature: labelFor(key) }),
+    })
   } finally {
     pending.delete(key)
   }
@@ -112,55 +165,3 @@ const toggle = async (key: string, value: boolean) => {
 
 const { features, loadError } = toRefs(self)
 </script>
-
-<i18n>
-en:
-  title: Experimental features
-  subtitle: Enable or disable experimental features for this Meilisearch instance.
-  errors:
-    unavailable:
-      title: Experimental features unavailable
-      text: This Meilisearch instance does not expose the experimental features endpoint.
-            It may be running an older version.
-  toasts:
-    updating: 'Updating {feature}...'
-    updated: '{feature} updated'
-    error: 'Could not update {feature}. The change was reverted.'
-  features:
-    metrics:
-      label: Metrics endpoint
-      description: Exposes the /metrics endpoint for Prometheus monitoring.
-    logsRoute:
-      label: Logs route
-      description: Enables the /logs route to customise log output at runtime.
-    editDocumentsByFunction:
-      label: Edit documents by function
-      description: Allows updating documents with a function expression via the document edition endpoint.
-    containsFilter:
-      label: CONTAINS filter operator
-      description: Enables the CONTAINS operator in filter expressions.
-    dynamicSearchRules:
-      label: Dynamic search rules
-      description: Enables dynamic search rules and the related routes.
-    network:
-      label: Network
-      description: Enables the /network route and distributed, federated search across remote instances.
-    getTaskDocumentsRoute:
-      label: Task documents route
-      description: Enables retrieving the documents associated with a task.
-    taskQueueCompactionRoute:
-      label: Task queue compaction route
-      description: Enables the route to compact the task queue database.
-    compositeEmbedders:
-      label: Composite embedders
-      description: Enables composite embedders combining multiple embedding sources.
-    chatCompletions:
-      label: Chat completions
-      description: Enables chat completion capabilities.
-    multimodal:
-      label: Multimodal search
-      description: Enables multimodal search across images and other media.
-    foreignKeys:
-      label: Foreign keys
-      description: Enables foreign key support for document hydration.
-</i18n>

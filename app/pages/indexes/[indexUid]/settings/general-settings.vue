@@ -1,8 +1,6 @@
 <template>
   <section class="space-y-4">
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('titles.general') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">General settings</h3>
 
     <Alert v-if="self.error" dismissable theme="danger" @close="self.error = null">
       <div class="flex items-start justify-between">
@@ -27,32 +25,22 @@
       <FacetSearchEditor v-if="satisfiesVersion('^1.12')" :index="index" @error="self.error = $event" />
     </div>
 
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('titles.renameIndex') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Rename index</h3>
 
     <IndexNameEditor :index-uid="indexUid" @error="self.error = $event" />
 
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('titles.duplicateIndex') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Duplicate index</h3>
 
     <DuplicateIndexEditor :index-uid="indexUid" @error="self.error = $event" />
 
-    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('titles.dangerZone') }}
-    </h3>
+    <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Danger Zone</h3>
 
     <div class="flex items-center gap-2">
       <form @submit.prevent="dropIndex()">
-        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">
-          {{ t('actions.dropIndex') }}
-        </Button>
+        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">Delete index</Button>
       </form>
       <form @submit.prevent="deleteAllDocuments()">
-        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">
-          {{ t('actions.deleteAllDocuments') }}
-        </Button>
+        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">Delete all documents</Button>
       </form>
     </div>
   </section>
@@ -80,23 +68,22 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 const { satisfiesVersion } = useVersion()
 
 const { handle: handleIndexDrop } = useFormSubmit({
   confirm: {
-    title: t('confirmations.dropIndex.title', { index: index.uid }),
-    text: t('confirmations.dropIndex.text'),
-    acceptButtonText: t('confirmations.dropIndex.acceptButtonText'),
+    title: formatMessage('Drop `{index}`?', { index: index.uid }),
+    text: 'CAUTION: This action cannot be reversed!',
+    acceptButtonText: 'Yes, delete forever',
   },
 })
 const { handle: handleDeleteAllDocuments } = useFormSubmit({
   confirm: {
-    title: t('confirmations.deleteAllDocuments.title', { index: index.uid }),
-    text: t('confirmations.deleteAllDocuments.text'),
-    acceptButtonText: t('confirmations.deleteAllDocuments.acceptButtonText'),
+    title: formatMessage('Delete all documents from `{index}`?', { index: index.uid }),
+    text: 'CAUTION: This action cannot be reversed!',
+    acceptButtonText: 'Yes, delete forever',
   },
 })
 const processTask = useTask()
@@ -107,27 +94,27 @@ const self = reactive({
 
 const dropIndex = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.dropIndex.title'),
+    title: 'Deleting index...',
   })
   await handleIndexDrop(async () => {
     toast.spawn()
     await processTask(() => meili.deleteIndex(index.uid), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         await promiseTimeout(500)
         navigateTo('/indexes', { replace: true })
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         self.error = task.error as TaskError
       },
@@ -137,27 +124,27 @@ const dropIndex = async () => {
 
 const deleteAllDocuments = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.deleteAllDocuments.title'),
+    title: 'Deleting documents...',
   })
   await handleDeleteAllDocuments(async () => {
     toast.spawn()
     await processTask(() => meili.index(index.uid).deleteAllDocuments(), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         await promiseTimeout(500)
         navigateTo(`/indexes/${index.uid}/documents`, { replace: true })
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         self.error = task.error as TaskError
       },
@@ -166,32 +153,6 @@ const deleteAllDocuments = async () => {
 }
 
 useHead({
-  title: `${t('titles.general')} - ${props.indexUid}`,
+  title: `${'General settings'} - ${props.indexUid}`,
 })
 </script>
-
-<i18n>
-en:
-  titles:
-    general: General settings
-    duplicateIndex: Duplicate index
-    renameIndex: Rename index
-    dangerZone: Danger Zone
-  confirmations:
-    dropIndex:
-      title: "Drop `{index}`?"
-      text: "CAUTION: This action cannot be reversed!"
-      acceptButtonText: Yes, delete forever
-    deleteAllDocuments:
-      title: "Delete all documents from `{index}`?"
-      text: "CAUTION: This action cannot be reversed!"
-      acceptButtonText: Yes, delete forever
-  toasts:
-    dropIndex:
-      title: Deleting index...
-    deleteAllDocuments:
-      title: Deleting documents...
-  actions:
-    dropIndex: Delete index
-    deleteAllDocuments: Delete all documents
-</i18n>

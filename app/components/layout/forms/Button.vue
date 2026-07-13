@@ -10,7 +10,7 @@
       <Icon v-else-if="icon" :name="icon" />
     </template>
 
-    <span v-if="loading">{{ loadingText ?? t('loadingText') }}</span>
+    <span v-if="loading">{{ loadingText ?? 'Please wait...' }}</span>
     <slot v-else>{{ text }}</slot>
 
     <template v-if="iconOnRight">
@@ -47,7 +47,6 @@ const props = withDefaults(defineProps<Props>(), {
   noPadding: false,
   noRounded: false,
 })
-const { t } = useI18n()
 const type = computed(() => props.type ?? ('button' === props.as ? 'button' : undefined))
 const themeClasses = computed(() => {
   const classes = []
@@ -91,14 +90,9 @@ const themeClasses = computed(() => {
 
 const text = computed(() =>
   match(props.type ?? 'button', [
-    ['submit', t('buttons.submit')],
-    ['reset', t('buttons.cancel')],
+    ['submit', 'Submit'],
+    ['reset', 'Cancel'],
     [match.default, ''],
   ]),
 )
 </script>
-
-<i18n>
-en:
-  loadingText: Please wait...
-</i18n>

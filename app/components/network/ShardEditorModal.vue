@@ -1,8 +1,8 @@
 <template>
-  <PromisifiedDialog :title="shardName ? t('title.edit') : t('title.create')" v-slot="{ resolve, close }">
+  <PromisifiedDialog :title="shardName ? 'Edit shard' : 'Add shard'" v-slot="{ resolve, close }">
     <form class="space-y-4" @submit.prevent="resolve(payload())" @reset.prevent="close()">
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label required :for="id">{{ t('labels.name') }}</Label>
+        <Label required :for="id">Name</Label>
         <input
           :id
           v-model.trim="form.name"
@@ -13,16 +13,16 @@
           autocapitalize="off"
           spellcheck="false"
           type="text"
-          :placeholder="t('placeholders.name')"
+          :placeholder="'shard-00'"
           class="form-input disabled:cursor-not-allowed disabled:bg-gray-100" />
       </UniqueId>
 
       <section class="flex flex-col gap-1">
-        <Label>{{ t('labels.remotes') }}</Label>
-        <p class="text-sm font-light text-gray-600">{{ t('hints.remotes') }}</p>
+        <Label>Remotes</Label>
+        <p class="text-sm font-light text-gray-600">Select which remotes belong to this shard.</p>
         <MultiCombobox v-model="form.remotes" :items="remoteNames" auto-hide>
           <template #empty-state>
-            <span class="text-gray-400">{{ t('placeholders.remotes') }}</span>
+            <span class="text-gray-400">No remotes selected</span>
           </template>
         </MultiCombobox>
       </section>
@@ -51,8 +51,6 @@ type Props = {
   remoteNames?: string[]
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
-
 const form = reactive({
   name: props.shardName ?? '',
   remotes: [...(props.remotes ?? [])],
@@ -60,18 +58,3 @@ const form = reactive({
 
 const payload = () => ({ name: form.name, remotes: [...form.remotes] })
 </script>
-
-<i18n>
-en:
-  title:
-    create: Add shard
-    edit: Edit shard
-  labels:
-    name: Name
-    remotes: Remotes
-  hints:
-    remotes: Select which remotes belong to this shard.
-  placeholders:
-    name: shard-00
-    remotes: No remotes selected
-</i18n>

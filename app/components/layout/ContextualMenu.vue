@@ -4,7 +4,7 @@
       <slot name="button">
         <MenuButton
           class="focus-visible:ring-primary-500 inline-flex size-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none">
-          <span class="sr-only">{{ t('open') }}</span>
+          <span class="sr-only">Open menu</span>
           <Icon name="heroicons-solid:dots-vertical" class="size-5" aria-hidden="true" />
         </MenuButton>
       </slot>
@@ -32,8 +32,6 @@
 
 <script setup lang="ts">
 import { Menu, MenuButton, MenuItems } from '@headlessui/vue'
-
-const { t } = useI18n()
 const trigger = ref<HTMLElement | null>(null)
 const menu = ref<{ $el: HTMLElement } | null>(null)
 const menuStyle = ref<Record<string, string>>({ visibility: 'hidden' })
@@ -70,8 +68,3 @@ onBeforeUnmount(() => {
 })
 watch(menu, (value) => value && updatePosition())
 </script>
-
-<i18n>
-en:
-  open: Open menu
-</i18n>

@@ -2,7 +2,7 @@
   <div class="grid grid-cols-12 space-x-4">
     <UniqueId v-slot="{ id }" as="div" class="col-span-4 space-y-2">
       <div class="flex flex-col gap-1">
-        <Label required :for="id">{{ t('labels.name') }}</Label>
+        <Label required :for="id">Embedder name</Label>
         <input v-model="embedder[0]" required autocomplete="off" type="text" class="form-input w-full text-sm" />
       </div>
       <Button
@@ -12,12 +12,12 @@
         icon="mdi:bin"
         @click="$emit('remove', embedder[0])"
         class="w-auto">
-        {{ t('actions.remove') }}
+        Remove
       </Button>
     </UniqueId>
     <div class="col-span-8 space-y-2">
       <UniqueId v-slot="{ id }" as="section">
-        <Label required :for="id">{{ t('labels.source') }}</Label>
+        <Label required :for="id">Source</Label>
         <Select v-model="embedder[1]!.source" required :id class="w-full">
           <option value="openAi">OpenAI</option>
           <option value="huggingFace">HuggingFace</option>
@@ -35,7 +35,7 @@
         v-model="embedder[1] as HuggingFaceEmbedder" />
 
       <UniqueId v-if="'documentTemplate' in embedder[1]!" v-slot="{ id }" as="section" class="flex flex-col gap-1">
-        <Label :for="id">{{ t('labels.documentTemplate') }}</Label>
+        <Label :for="id">Document template</Label>
         <Textarea v-model="embedder[1]!.documentTemplate" class="form-input w-full text-sm" rows="5" />
       </UniqueId>
     </div>
@@ -57,16 +57,4 @@ type Props = {
   embedder: [string, Embedder]
 }
 defineProps<Props>()
-
-const { t } = useI18n()
 </script>
-
-<i18n>
-en:
-  labels:
-    name: Embedder name
-    source: Source
-    documentTemplate: Document template
-  actions:
-    remove: Remove
-</i18n>

@@ -1,12 +1,10 @@
 <template>
   <div class="divide-y divide-gray-200">
     <section class="space-y-2 px-4 pb-6 sm:px-6">
-      <h3 class="text-md font-medium">{{ t('titles.sort') }}</h3>
+      <h3 class="text-md font-medium">Sort documents</h3>
       <UniqueId v-if="sortableAttributes.length > 0" v-slot="{ id }">
         <div class="flex items-center justify-between gap-1 text-sm">
-          <Label :for="id" class="text-gray-400">
-            {{ t('labels.sortBy') }}
-          </Label>
+          <Label :for="id" class="text-gray-400">Sort by:</Label>
           <Select :id="id" v-model="appliedSort">
             <option :value="[]">Default</option>
             <template v-for="attribute of sortableAttributes">
@@ -16,17 +14,17 @@
           </Select>
         </div>
       </UniqueId>
-      <i18n-t v-else keypath="emptyStates.sort.text" tag="p" class="text-sm font-light text-gray-600 italic">
-        <template v-slot:link>
-          <RouterLink :to="`/indexes/${indexUid}/settings/sortable-attributes`" class="text-primary-600">
-            {{ t('emptyStates.sort.link') }}
-          </RouterLink>
-        </template>
-      </i18n-t>
+      <p v-else class="text-sm font-light text-gray-600 italic">
+        Sorting is not enabled on this index. Go to
+        <RouterLink :to="`/indexes/${indexUid}/settings/sortable-attributes`" class="text-primary-600">
+          Settings &gt; Sortable attributes
+        </RouterLink>
+        to configure it.
+      </p>
     </section>
 
     <section class="space-y-2 px-4 pt-6 pb-6 sm:px-6">
-      <h3 class="text-md font-medium">{{ t('titles.facets') }}</h3>
+      <h3 class="text-md font-medium">Facets</h3>
       <UniqueId v-if="filterableAttributes.length > 0" v-slot="{ id }">
         <div class="space-y-1 text-sm">
           <MultiCombobox
@@ -36,23 +34,21 @@
             class="block w-full"
             :input-attrs="{
               class: 'text-xs',
-              placeholder: (facets?.length ?? 0) > 0 ? '' : t('placeholders.enableFacets'),
+              placeholder: (facets?.length ?? 0) > 0 ? '' : 'Enable facets...',
             }" />
         </div>
       </UniqueId>
-      <i18n-t v-else keypath="emptyStates.facets.text" tag="p" class="text-sm font-light text-gray-600 italic">
-        <template v-slot:link>
-          <RouterLink :to="`/indexes/${indexUid}/settings/filterable-attributes`" class="text-primary-600">
-            {{ t('emptyStates.facets.link') }}
-          </RouterLink>
-        </template>
-      </i18n-t>
+      <p v-else class="text-sm font-light text-gray-600 italic">
+        Filtering is not enabled on this index. Go to
+        <RouterLink :to="`/indexes/${indexUid}/settings/filterable-attributes`" class="text-primary-600">
+          Settings &gt; Filterable attributes
+        </RouterLink>
+        to configure it.
+      </p>
     </section>
 
     <section v-if="(facets as NonNullable<string[]>).length > 0" class="space-y-4 pt-6 pb-6">
-      <h3 class="text-md px-4 font-medium sm:px-6">
-        {{ t('titles.filters') }}
-      </h3>
+      <h3 class="text-md px-4 font-medium sm:px-6">Filters</h3>
       <template v-for="facet of facets" :key="facet">
         <StringFacet
           v-if="FACET_TYPE_STRING === facetsTypeMap.get(facet)"
@@ -90,7 +86,6 @@ type Props = {
   filterableAttributes: string[]
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const meili = useMeiliClient()
 const appliedSort = defineModel<string[]>('appliedSort')
 const appliedFilters = defineModel<AppliedFilters>('appliedFilters') as unknown as AppliedFilters
@@ -162,24 +157,3 @@ watch(facets as unknown as string[], hydrateFacetsTypes)
 const { facetsTypeMap, facetStats } = toRefs(self)
 await hydrateFacetsTypes(self.facets as unknown as string[])
 </script>
-
-<i18n>
-en:
-  titles:
-    sort: Sort documents
-    facets: Facets
-    filters: Filters
-  labels:
-    sortBy: "Sort by:"
-  placeholders:
-    enableFacets: "Enable facets..."
-  emptyStates:
-    sort:
-      text: Sorting is not enabled on this index.
-            Go to {link} to configure it.
-      link: Settings > Sortable attributes
-    facets:
-      text: Filtering is not enabled on this index.
-            Go to {link} to configure it.
-      link: Settings > Filterable attributes
-</i18n>

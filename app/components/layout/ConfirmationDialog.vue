@@ -43,7 +43,7 @@
                 </div>
                 <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
                   <DialogTitle as="h3" class="text-base leading-6 font-semibold text-gray-900">
-                    {{ title ?? t('title') }}
+                    {{ title ?? 'Please confirm' }}
                   </DialogTitle>
                   <p class="mt-2 block text-sm text-gray-500 empty:hidden">
                     {{ text }}
@@ -52,10 +52,10 @@
               </div>
               <div class="mt-5 flex-row-reverse justify-end gap-2 sm:mt-4 sm:flex sm:flex-row">
                 <Button type="reset">
-                  {{ denyButtonText ?? t('buttons.deny') }}
+                  {{ denyButtonText ?? 'Cancel' }}
                 </Button>
                 <Button v-focus type="submit">
-                  {{ acceptButtonText ?? t('buttons.accept') }}
+                  {{ acceptButtonText ?? 'Confirm' }}
                 </Button>
               </div>
             </DialogPanel>
@@ -83,7 +83,6 @@ const props = defineProps<{
   acceptButtonText?: string
   resolve: (value: boolean) => void
 }>()
-const { t } = useI18n()
 const { clear } = useConfirmationDialog()
 const settle = async (accepted: boolean) => {
   props.resolve(accepted)
@@ -93,11 +92,3 @@ const settle = async (accepted: boolean) => {
 }
 onMounted(() => (self.open = true))
 </script>
-
-<i18n>
-en:
-  title: Please confirm
-  buttons:
-    accept: Confirm
-    deny: Cancel
-</i18n>

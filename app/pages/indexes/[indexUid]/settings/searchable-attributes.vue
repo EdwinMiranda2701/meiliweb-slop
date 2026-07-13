@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
+      Searchable attributes
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#searchable-attributes" />
     </h3>
 
@@ -9,12 +9,13 @@
       {{ error }}
     </Alert>
 
-    <Alert theme="warning" :title="t('notice.title')">
-      {{ t('notice.text') }}
+    <Alert theme="warning" :title="'Caution'">
+      Updating searchable attributes will re-index all documents in the index, which can take some time. We recommend
+      updating your index settings first and then adding documents as this reduces RAM consumption.
     </Alert>
 
     <UniqueId as="div" v-slot="{ id }" class="space-y-1 *:block">
-      <Label :for="id">{{ t('labels.searchableAttributes') }}</Label>
+      <Label :for="id">Searchable attributes, separated by new lines</Label>
       <Textarea class="h-72 w-full" v-model="editableSearchableAttributes" />
     </UniqueId>
     <footer class="flex flex-col items-center justify-end sm:flex-row">
@@ -42,13 +43,11 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-
-const { t } = useI18n()
 const client = useMeiliClient()
 const index = client.index(props.indexUid)
 const { value: searchableAttributes, reset, modified } = resettableRef(await index.getSearchableAttributes())
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
@@ -64,55 +63,33 @@ const editableSearchableAttributes = computed({
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Updating searchable attributes',
+    text: 'Please wait...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => index.updateSearchableAttributes(self.searchableAttributes), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.searchableAttributes)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: `${t('title')} - ${index.uid}`,
+  title: `${'Searchable attributes'} - ${index.uid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Searchable attributes
-  labels:
-    searchableAttributes: Searchable attributes, separated by new lines
-  toasts:
-    success:
-      title: Updating searchable attributes
-      pendingText: Please wait...
-      doneText: Done.
-    error:
-      title: Error while updating searchable attributes
-      canceledText: Task was canceled.
-      failedText: Task failed.
-  confirmations:
-    submit: Do you want to update your settings?
-  notice:
-    title: Caution
-    text: Updating searchable attributes will re-index all documents in the index, which can take some time.
-          We recommend updating your index settings first and then adding documents as this reduces RAM consumption.
-</i18n>

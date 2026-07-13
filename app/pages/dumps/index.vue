@@ -1,5 +1,5 @@
 <template>
-  <Layout :title="t('title')">
+  <Layout :title="'Dumps'">
     <template #title-actions>
       <DocumentationLink
         href="https://www.meilisearch.com/docs/learn/advanced/snapshots_vs_dumps#dumps"
@@ -10,7 +10,7 @@
 
     <template #actions>
       <Button type="button" theme="primary" icon="clarity:backup-solid" :disabled="loading" @click="createDump()">
-        {{ t('actions.create') }}
+        Create dump
       </Button>
     </template>
 
@@ -18,9 +18,7 @@
       {{ error }}
     </Alert>
 
-    <Table
-      :items="tasks.results"
-      :columns="[t('columns.dumpUid'), t('columns.status'), t('columns.date'), t('columns.duration')]">
+    <Table :items="tasks.results" :columns="['Dump Uid', 'Status', 'Date', 'Duration']">
       <template #default="{ index }">
         <td>{{ taskAt(index).details?.dumpUid }}</td>
         <td>
@@ -50,8 +48,6 @@ import Badge from '~/components/layout/Badge.vue'
 import DocumentationLink from '~/components/layout/DocumentationLink.vue'
 import Button from '~/components/layout/forms/Button.vue'
 import type { Task } from 'meilisearch'
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const fetchTasks = () => tryOrThrow(() => meili.tasks.getTasks({ types: ['dumpCreation'] }))
 const { formatDate, formatDuration } = useDateFormatter()
@@ -59,8 +55,8 @@ const { createToast } = useToasts()
 const processTask = useTask()
 const { loading, error, handle } = useFormSubmit({
   confirm: {
-    title: t('confirmations.create.title'),
-    text: t('confirmations.create.text'),
+    title: 'Create a dump now?',
+    text: 'Dump tasks take priority over all other tasks in the queue. This means that a newly created dump task will be processed as soon as the current task is finished.',
   },
 })
 const self = reactive({
@@ -74,8 +70,8 @@ const taskDate = (task: Task) => {
 }
 const createDump = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
-    title: t('toasts.create.title'),
+    ...TOAST_PLEASEWAIT(),
+    title: 'Creating dump...',
     immediate: false,
   })
 
@@ -83,47 +79,25 @@ const createDump = async () => {
     toast.spawn()
     await processTask(() => meili.createDump(), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         self.tasks = await fetchTasks()
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: t('title'),
+  title: 'Dumps',
 })
 const { tasks } = toRefs(self)
 </script>
-
-<i18n>
-en:
-  title: Dumps
-  columns:
-    dumpUid: Dump Uid
-    status: Status
-    type: Type
-    date: Date
-    duration: Duration
-  actions:
-    create: Create dump
-  confirmations:
-    create:
-      title: Create a dump now?
-      text: Dump tasks take priority over all other tasks in the queue.
-            This means that a newly created dump task will be processed as soon as the current task is finished.
-  toasts:
-    create:
-      title: Creating dump...
-      pendingText: Your dump is being created, please wait...
-</i18n>

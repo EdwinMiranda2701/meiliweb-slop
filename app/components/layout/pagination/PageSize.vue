@@ -5,20 +5,11 @@
         {{ size }}
       </option>
     </select>
-    <label :for="id" class="text-sm text-gray-600">
-      {{ t('labels.itemsPerPage') }}
-    </label>
+    <label :for="id" class="text-sm text-gray-600">items per page</label>
   </UniqueId>
 </template>
 
 <script setup lang="ts">
 const sizes = [10, 20, 50, 100, 500]
 const value = defineModel({ default: 20 })
-const { t } = useI18n()
 </script>
-
-<i18n>
-en:
-  labels:
-    itemsPerPage: items per page
-</i18n>

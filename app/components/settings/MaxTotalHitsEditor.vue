@@ -2,16 +2,14 @@
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submitMaxTotalHits()">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-2">
       <Label :for="id" class="flex items-center gap-2">
-        <span>{{ t('labels.maxTotalHits') }}</span>
+        <span>Max total hits</span>
         <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#pagination" />
       </Label>
       <input v-model="maxTotalHits" autofocus autocomplete="off" type="number" min="0" class="form-input" />
     </UniqueId>
 
     <footer class="flex flex-col items-center justify-between sm:flex-row">
-      <Button size="small" type="button" :disabled="loading" @click="resetToInitialValue()">
-        {{ t('buttons.reset') }}
-      </Button>
+      <Button size="small" type="button" :disabled="loading" @click="resetToInitialValue()">Reset</Button>
       <Buttons>
         <Button size="small" type="reset" :disabled="!modified || loading" />
         <Button size="small" type="submit" :disabled="!modified || loading" :loading="loading" />
@@ -37,14 +35,13 @@ type Props = {
   index: Index
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const processTask = useTask()
 const { createToast } = useToasts()
 
 const initialPagination = await props.index.getPagination()
 const { value: maxTotalHits, reset, modified } = resettableRef(initialPagination.maxTotalHits as number)
 const { loading, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.maxTotalHits.text') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 
 const self = reactive({
@@ -53,26 +50,26 @@ const self = reactive({
 
 const submitMaxTotalHits = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.maxTotalHits.title'),
+    title: 'Updating pagination settings...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => props.index.updatePagination({ maxTotalHits: self.maxTotalHits }), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.maxTotalHits)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -82,26 +79,26 @@ const submitMaxTotalHits = async () => {
 
 const resetToInitialValue = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.maxTotalHits.title'),
+    title: 'Updating pagination settings...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => props.index.resetPagination(), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.maxTotalHits)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -109,15 +106,3 @@ const resetToInitialValue = async () => {
   })
 }
 </script>
-
-<i18n>
-en:
-  confirmations:
-    maxTotalHits:
-      text: Do you want to update your settings?
-  toasts:
-    maxTotalHits:
-      title: Updating pagination settings...
-  labels:
-    maxTotalHits: Max total hits
-</i18n>

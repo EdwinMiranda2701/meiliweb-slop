@@ -15,7 +15,6 @@ const DEFAULT_DUPLICATE_INDEX_OPTIONS: DuplicateIndexOptions = {
 }
 
 export const useIndexOperations = () => {
-  const { t } = useI18n({ useScope: 'global' })
   const meili = useMeiliClient()
   const { openDialog } = usePromisifiedDialogs()
   const { createToast } = useToasts()
@@ -35,20 +34,20 @@ export const useIndexOperations = () => {
     newIndexUid = duplicateIndexUid as string
     onStart(newIndexUid)
     const toast = createToast({
-      ...TOAST_PLEASEWAIT(t),
-      title: t('toasts.titles.duplicateIndex', { indexUid, newIndexUid }),
+      ...TOAST_PLEASEWAIT(),
+      title: `Copying ${indexUid} to ${newIndexUid}`,
     })
 
     let taskOptions = {
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     }
 
@@ -83,7 +82,7 @@ export const useIndexOperations = () => {
       timeout: 1000 * 60 * 5 * taskUids.length,
     })
 
-    toast.update({ ...TOAST_SUCCESS(t) })
+    toast.update({ ...TOAST_SUCCESS() })
 
     return newIndexUid
   }
@@ -102,20 +101,20 @@ export const useIndexOperations = () => {
     newIndexUid = renamedIndexUid as string
     onStart(newIndexUid)
     const toast = createToast({
-      ...TOAST_PLEASEWAIT(t),
-      title: t('toasts.titles.renameIndex', { indexUid, newIndexUid }),
+      ...TOAST_PLEASEWAIT(),
+      title: `Renaming ${indexUid} to ${newIndexUid}`,
     })
 
     let taskOptions = {
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     }
 
@@ -143,7 +142,7 @@ export const useIndexOperations = () => {
       throw new Error('Failed to rename index')
     }
 
-    toast.update({ ...TOAST_SUCCESS(t) })
+    toast.update({ ...TOAST_SUCCESS() })
 
     return newIndexUid
   }

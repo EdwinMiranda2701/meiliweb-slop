@@ -2,9 +2,10 @@
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-start justify-between">
       <span class="inline-flex flex-col gap-1">
-        <span class="text-xl font-semibold">{{ t('title') }}</span>
+        <span class="text-xl font-semibold">Embedders</span>
         <span class="text-sm text-gray-600 italic">
-          {{ t('description') }}
+          A embedder in Meilisearch is considered equal to its associated word for the purposes of calculating search
+          results.
         </span>
       </span>
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#embedders" />
@@ -15,9 +16,7 @@
     </template>
 
     <div class="flex" :class="embedders.length > 0 ? 'justify-end' : 'justify-center py-16'">
-      <Button size="small" theme="primary" type="button" icon="mdi:plus" @click="addEmbedder()">
-        {{ t('actions.addEmbedder') }}
-      </Button>
+      <Button size="small" theme="primary" type="button" icon="mdi:plus" @click="addEmbedder()">Add embedder</Button>
     </div>
 
     <footer class="flex flex-col items-center justify-between sm:flex-row">
@@ -27,7 +26,7 @@
         icon="mdi:bin"
         :disabled="loading || 0 === embedders.length"
         @click="resetToInitialValue()">
-        {{ t('actions.clearEmbedders') }}
+        Clear All Embedders
       </Button>
       <Buttons>
         <Button type="reset" :disabled="!modified || loading" />
@@ -54,12 +53,10 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Submit changes?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
@@ -131,8 +128,8 @@ const addEmbedder = () => {
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
-    title: t('toasts.updateEmbedders.title'),
+    ...TOAST_PLEASEWAIT(),
+    title: 'Updating Embedders...',
   })
   try {
     const embedderEntries = toRaw(self.embedders)
@@ -140,18 +137,18 @@ const submit = async () => {
     await handle(async () => {
       await processTask(() => index.updateEmbedders(embeddersObject), {
         onSuccess: async () => {
-          toast.update({ ...TOAST_SUCCESS(t) })
+          toast.update({ ...TOAST_SUCCESS() })
           reset(embedderEntries)
         },
         onCanceled: () =>
           toast.update({
-            ...TOAST_FAILURE(t),
-            text: t('toasts.texts.canceledTask'),
+            ...TOAST_FAILURE(),
+            text: 'Task was canceled.',
           }),
         onFailure: (task: Task) => {
           toast.update({
-            ...TOAST_FAILURE(t),
-            text: t('toasts.texts.failedTask'),
+            ...TOAST_FAILURE(),
+            text: 'Task failed.',
           })
           emit('error', task.error as TaskError)
         },
@@ -159,34 +156,34 @@ const submit = async () => {
       reset(embedderEntries)
     })
   } catch (e) {
-    toast.update({ ...TOAST_FAILURE(t), text: (e as Error).message })
+    toast.update({ ...TOAST_FAILURE(), text: (e as Error).message })
     return
   }
 }
 const resetToInitialValue = async () => {
-  if (!(await confirm({ text: t('confirmations.clear') }))) {
+  if (!(await confirm({ text: 'Clear all embedders?' }))) {
     return
   }
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.clearEmbedders.title'),
+    title: 'Resetting Embedders...',
   })
   toast.spawn()
   await processTask(() => index.resetEmbedders(), {
     onSuccess: async () => {
-      toast.update({ ...TOAST_SUCCESS(t) })
+      toast.update({ ...TOAST_SUCCESS() })
       reset([])
     },
     onCanceled: () =>
       toast.update({
-        ...TOAST_FAILURE(t),
-        text: t('toasts.texts.canceledTask'),
+        ...TOAST_FAILURE(),
+        text: 'Task was canceled.',
       }),
     onFailure: (task: Task) => {
       toast.update({
-        ...TOAST_FAILURE(t),
-        text: t('toasts.texts.failedTask'),
+        ...TOAST_FAILURE(),
+        text: 'Task failed.',
       })
       emit('error', task.error as TaskError)
     },
@@ -194,20 +191,3 @@ const resetToInitialValue = async () => {
   reset([])
 }
 </script>
-
-<i18n>
-en:
-  title: Embedders
-  description: A embedder in Meilisearch is considered equal to its associated word for the purposes of calculating search results.
-  actions:
-    addEmbedder: Add embedder
-    clearEmbedders: Clear All Embedders
-  toasts:
-    updateEmbedders:
-      title: Updating Embedders...
-    clearEmbedders:
-      title: Resetting Embedders...
-  confirmations:
-    submit: Submit changes?
-    clear: Clear all embedders?
-</i18n>

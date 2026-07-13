@@ -1,10 +1,12 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submitPrimaryKey()">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-2">
-      <Label required :for="id">{{ t('labels.primaryKey') }}</Label>
+      <Label required :for="id">Primary Key</Label>
       <input v-model="primaryKey" required autofocus autocomplete="off" type="text" class="form-input" />
       <p class="text-xs text-gray-600 italic">
-        {{ t('notices.primaryKey.text') }}
+        You can freely update the primary key of an index as long as it contains no documents. To change the primary key
+        of an index that already contains documents, you must first delete all documents in that index. You may then
+        change the primary key and index your dataset again.
       </p>
     </UniqueId>
 
@@ -33,14 +35,13 @@ type Props = {
   index: Index
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const processTask = useTask()
 const { createToast } = useToasts()
 
 const initialPrimaryKey = await props.index.fetchPrimaryKey()
 const { value: primaryKey, reset, modified } = resettableRef(initialPrimaryKey as string)
 const { loading, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.primaryKey.text') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 
 const self = reactive({
@@ -49,26 +50,26 @@ const self = reactive({
 
 const submitPrimaryKey = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.primaryKey.title'),
+    title: 'Updating primary key...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => props.index.update({ primaryKey: self.primaryKey }), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.primaryKey)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -76,18 +77,3 @@ const submitPrimaryKey = async () => {
   })
 }
 </script>
-
-<i18n>
-en:
-  confirmations:
-    primaryKey:
-      text: Do you want to update your settings?
-  toasts:
-    primaryKey:
-      title: Updating primary key...
-  labels:
-    primaryKey: Primary Key
-  notices:
-    primaryKey:
-      text: You can freely update the primary key of an index as long as it contains no documents. To change the primary key of an index that already contains documents, you must first delete all documents in that index. You may then change the primary key and index your dataset again.
-</i18n>

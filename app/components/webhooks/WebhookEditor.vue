@@ -1,5 +1,5 @@
 <template>
-  <SlideOver v-model:open="open" :title="webhook ? t('title.edit') : t('title.create')">
+  <SlideOver v-model:open="open" :title="webhook ? 'Edit webhook' : 'Create webhook'">
     <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
       <p class="inline-flex w-full items-center justify-end">
         <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/webhooks" />
@@ -10,24 +10,24 @@
       </Alert>
 
       <UniqueId as="section" v-slot="{ id }" class="space-y-1">
-        <Label :for="id">{{ t('labels.url') }}</Label>
+        <Label :for="id">URL</Label>
         <input
           :id
           v-model="form.url"
           type="url"
           required
           autofocus
-          :placeholder="t('placeholders.url')"
+          :placeholder="'https://example.com/webhook'"
           class="form-input w-full" />
       </UniqueId>
 
       <section class="space-y-2">
-        <Label>{{ t('labels.headers') }}</Label>
-        <p class="text-sm font-light text-gray-600">{{ t('hints.headers') }}</p>
+        <Label>Headers</Label>
+        <p class="text-sm font-light text-gray-600">Optional HTTP headers sent with every webhook request.</p>
         <div v-for="(header, i) of form.headers" :key="header.id" class="flex items-start gap-2">
           <input
             v-model="header.key"
-            :placeholder="t('placeholders.headerKey')"
+            :placeholder="'Header name'"
             class="form-input w-1/3"
             autocapitalize="off"
             autocomplete="off"
@@ -35,27 +35,25 @@
           <div class="flex-1">
             <input
               v-model="header.value"
-              :placeholder="t('placeholders.headerValue')"
+              :placeholder="'Value'"
               class="form-input w-full"
               autocapitalize="off"
               autocomplete="off"
               spellcheck="false"
               @input="header.redacted = false" />
             <p v-if="header.redacted" class="mt-1 text-xs font-light text-gray-500 italic">
-              {{ t('hints.redacted') }}
+              This secret is hidden. Leave it as is to keep it, or type a new value to replace it.
             </p>
           </div>
           <button
             type="button"
-            v-tippy="t('actions.removeHeader')"
+            v-tippy="'Remove header'"
             class="mt-2 shrink-0 text-gray-400 hover:text-red-600"
             @click="form.headers.splice(i, 1)">
             <Icon name="heroicons:trash" />
           </button>
         </div>
-        <Button type="button" size="small" icon="heroicons:plus" @click="addHeader()">
-          {{ t('actions.addHeader') }}
-        </Button>
+        <Button type="button" size="small" icon="heroicons:plus" @click="addHeader()">Add header</Button>
       </section>
 
       <footer class="flex flex-col items-center justify-end sm:flex-row">
@@ -87,8 +85,6 @@ type Props = {
 const props = defineProps<Props>()
 const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { default: false })
-
-const { t } = useI18n()
 const { create, update } = useWebhooks()
 const { createToast } = useToasts()
 const { loading, error, handle } = useFormSubmit()
@@ -123,18 +119,18 @@ const addHeader = () => form.headers.push({ id: ulid(), key: '', value: '', reda
 
 const submit = () =>
   handle(async () => {
-    const toast = createToast({ ...TOAST_PLEASEWAIT(t), title: t('toasts.saving') })
+    const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Saving webhook...' })
     try {
       if (props.webhook) {
         await update(props.webhook.uuid, { url: form.url, headers: diffHeaders() })
       } else {
         await create({ url: form.url, headers: collectHeaders() })
       }
-      toast.update({ ...TOAST_SUCCESS(t) })
+      toast.update({ ...TOAST_SUCCESS() })
       open.value = false
       emit('saved')
     } catch (e) {
-      toast.update({ ...TOAST_FAILURE(t) })
+      toast.update({ ...TOAST_FAILURE() })
       throw e
     }
   })
@@ -176,25 +172,3 @@ const diffHeaders = () => {
   return result
 }
 </script>
-
-<i18n>
-en:
-  title:
-    create: Create webhook
-    edit: Edit webhook
-  labels:
-    url: URL
-    headers: Headers
-  placeholders:
-    url: https://example.com/webhook
-    headerKey: Header name
-    headerValue: Value
-  hints:
-    headers: Optional HTTP headers sent with every webhook request.
-    redacted: This secret is hidden. Leave it as is to keep it, or type a new value to replace it.
-  actions:
-    addHeader: Add header
-    removeHeader: Remove header
-  toasts:
-    saving: Saving webhook...
-</i18n>

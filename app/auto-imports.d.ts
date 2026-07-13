@@ -62,6 +62,7 @@ declare global {
   const exportDocuments: typeof import('./utils/exporter').exportDocuments
   const extendRef: typeof import('@vueuse/core').extendRef
   const formatDateTimeLocal: typeof import('./utils/date-time-local').formatDateTimeLocal
+  const formatMessage: typeof import('./utils/format-message').formatMessage
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -239,7 +240,6 @@ declare global {
   const useGamepad: typeof import('@vueuse/core').useGamepad
   const useGeolocation: typeof import('@vueuse/core').useGeolocation
   const useHead: typeof import('@unhead/vue').useHead
-  const useI18n: typeof import('vue-i18n').useI18n
   const useId: typeof import('vue').useId
   const useIdle: typeof import('@vueuse/core').useIdle
   const useImage: typeof import('@vueuse/core').useImage
@@ -411,9 +411,6 @@ declare global {
   export type { SafeToRefs } from './utils/safe-torefs'
   import('./utils/safe-torefs')
   // @ts-ignore
-  export type { I18nT } from './utils/index'
-  import('./utils/index')
-  // @ts-ignore
   export type { AppError } from './runtime/app'
   import('./runtime/app')
 }
@@ -479,6 +476,7 @@ declare module 'vue' {
     readonly exportDocuments: UnwrapRef<typeof import('./utils/exporter')['exportDocuments']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
     readonly formatDateTimeLocal: UnwrapRef<typeof import('./utils/date-time-local')['formatDateTimeLocal']>
+    readonly formatMessage: UnwrapRef<typeof import('./utils/format-message')['formatMessage']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -654,7 +652,6 @@ declare module 'vue' {
     readonly useGamepad: UnwrapRef<typeof import('@vueuse/core')['useGamepad']>
     readonly useGeolocation: UnwrapRef<typeof import('@vueuse/core')['useGeolocation']>
     readonly useHead: UnwrapRef<typeof import('@unhead/vue')['useHead']>
-    readonly useI18n: UnwrapRef<typeof import('vue-i18n')['useI18n']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
     readonly useIdle: UnwrapRef<typeof import('@vueuse/core')['useIdle']>
     readonly useImage: UnwrapRef<typeof import('@vueuse/core')['useImage']>

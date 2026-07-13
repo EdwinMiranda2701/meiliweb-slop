@@ -3,11 +3,11 @@
     <Icon :name="themeIcon" class="mt-0.5 size-5 shrink-0" />
     <div class="min-w-0 flex-1 space-y-1">
       <header class="flex items-start justify-between gap-4">
-        <span class="font-semibold">{{ title ?? t('errorTitle') }}</span>
+        <span class="font-semibold">{{ title ?? 'An error occured.' }}</span>
         <button
           v-if="dismissable"
           type="button"
-          :aria-label="t('close')"
+          :aria-label="'Dismiss'"
           class="-m-1 shrink-0 rounded-md p-1 opacity-60 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
           @click="emit('close')">
           <Icon name="mingcute:close-fill" class="size-4" />
@@ -32,8 +32,6 @@ const props = withDefaults(defineProps<Props>(), {
   dismissable: false,
   theme: 'default',
 })
-const { t } = useI18n()
-
 const themeClasses = computed(() =>
   match(props.theme, [
     ['warning', 'border-amber-200 bg-amber-50 text-amber-900'],
@@ -51,9 +49,3 @@ const themeIcon = computed(() =>
   ]),
 )
 </script>
-
-<i18n>
-en:
-  errorTitle: An error occured.
-  close: Dismiss
-</i18n>

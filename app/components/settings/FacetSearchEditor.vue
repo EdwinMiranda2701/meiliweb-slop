@@ -2,23 +2,17 @@
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-2">
       <Label :for="id" class="flex items-center gap-2">
-        <span>{{ t('labels.facetSearch') }}</span>
+        <span>Facet Search</span>
         <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#facet-search" />
       </Label>
       <Select :id v-model="self.facetSearch">
-        <option :value="false">
-          {{ t('labels.disabled') }}
-        </option>
-        <option :value="true">
-          {{ t('labels.enabled') }}
-        </option>
+        <option :value="false">Disabled</option>
+        <option :value="true">Enabled</option>
       </Select>
     </UniqueId>
 
     <footer class="flex flex-col items-center justify-between sm:flex-row">
-      <Button size="small" type="button" :disabled="loading" @click="resetToInitialValue()">
-        {{ t('buttons.reset') }}
-      </Button>
+      <Button size="small" type="button" :disabled="loading" @click="resetToInitialValue()">Reset</Button>
       <Buttons>
         <Button size="small" type="reset" :disabled="!modified || loading" />
         <Button size="small" type="submit" :disabled="!modified || loading" :loading="loading" />
@@ -45,14 +39,13 @@ type Props = {
   index: Index
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const processTask = useTask()
 const { createToast } = useToasts()
 
 const initialFacetSearch = await props.index.getFacetSearch()
 const { value: facetSearch, reset, modified } = resettableRef(initialFacetSearch)
 const { loading, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.facetSearch.text') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 
 const self = reactive({
@@ -61,26 +54,26 @@ const self = reactive({
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.facetSearch.title'),
+    title: 'Updating facet search...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => props.index.updateFacetSearch(self.facetSearch), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.facetSearch)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -91,26 +84,26 @@ const submit = async () => {
 
 const resetToInitialValue = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.facetSearch.title'),
+    title: 'Updating facet search...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => props.index.resetFacetSearch(), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.facetSearch)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -119,20 +112,3 @@ const resetToInitialValue = async () => {
   })
 }
 </script>
-<i18n>
-en:
-  confirmations:
-    primaryKey:
-      text: Do you want to update your settings?
-    distinctAttribute:
-      text: Do you want to update your settings?
-    facetSearch:
-      text: Do you want to update your settings?
-  toasts:
-    facetSearch:
-      title: Updating facet search...
-  labels:
-    facetSearch: Facet Search
-    enabled: Enabled
-    disabled: Disabled
-</i18n>

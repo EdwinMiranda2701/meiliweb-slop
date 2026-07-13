@@ -8,7 +8,7 @@
       name="search"
       autocomplete="off"
       class="form-input block h-10 w-full pr-3 pl-10 text-sm"
-      :placeholder="t('placeholder')"
+      :placeholder="'Search...'"
       type="search"
       v-bind="inputAttrs" />
   </div>
@@ -22,10 +22,4 @@ type Props = {
 }
 defineProps<Props>()
 const value = defineModel()
-const { t } = useI18n()
 </script>
-
-<i18n>
-en:
-  placeholder: Search...
-</i18n>

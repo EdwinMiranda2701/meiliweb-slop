@@ -3,6 +3,7 @@ export * from './create-jwt'
 export * from './date-time-local'
 export * from './exporter'
 export * from './filterable-attributes'
+export * from './format-message'
 export * from './humanize'
 export * from './lazy-collection'
 export * from './looks-like-a-picture-url'
@@ -12,5 +13,3 @@ export * from './read-file-as-text'
 export * from './resettable-ref'
 export * from './safe-torefs'
 export * from './try-or-throw'
-
-export type I18nT = (key: string, args?: any) => string

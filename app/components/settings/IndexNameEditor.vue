@@ -1,13 +1,13 @@
 <template>
   <form @submit.prevent="renameIndex()" class="space-y-4">
     <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-      <Label required :for="id">{{ t('labels.renameIndexUid') }}</Label>
+      <Label required :for="id">New index name</Label>
       <input v-model="self.renameIndexUid" required autofocus autocomplete="off" type="text" class="form-input" />
     </UniqueId>
 
     <div class="flex justify-end">
       <Button type="submit" :loading="self.isRenaming" icon-on-right theme="primary" icon="heroicons:check">
-        {{ t('actions.renameIndex') }}
+        Rename index
       </Button>
     </div>
   </form>
@@ -25,7 +25,6 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
 const { confirm } = useConfirmationDialog()
 const { renameIndex: doRenameIndex } = useIndexOperations()
 const self = reactive({
@@ -34,7 +33,7 @@ const self = reactive({
 })
 
 const renameIndex = async () => {
-  if (!(await confirm({ text: t('confirmations.renameIndex.text') }))) {
+  if (!(await confirm({ text: 'Rename this index?' }))) {
     return
   }
   try {
@@ -51,14 +50,3 @@ const renameIndex = async () => {
   }
 }
 </script>
-
-<i18n>
-en:
-  confirmations:
-    renameIndex:
-      text: Rename this index?
-  labels:
-    renameIndexUid: New index name
-  actions:
-    renameIndex: Rename index
-</i18n>

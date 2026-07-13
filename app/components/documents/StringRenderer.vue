@@ -7,12 +7,8 @@
       v-if="self.showExpandButton"
       @click="self.truncated = !self.truncated"
       class="text-primary-500 hover:text-primary-700 text-xs focus:outline-none">
-      <template v-if="self.truncated">
-        {{ t('actions.showMore') }}
-      </template>
-      <template v-else>
-        {{ t('actions.showLess') }}
-      </template>
+      <template v-if="self.truncated">Show more...</template>
+      <template v-else>Show less</template>
     </button>
   </div>
 </template>
@@ -31,9 +27,6 @@ const self = reactive({
   textElement: templateRef('textElement'),
   showExpandButton: false,
 })
-
-const { t } = useI18n()
-
 const checkTextOverflow = () => {
   if (!self.textElement) return
 
@@ -46,10 +39,3 @@ const checkTextOverflow = () => {
 onMounted(checkTextOverflow)
 watch(toRef(self, 'truncated'), checkTextOverflow)
 </script>
-
-<i18n>
-en:
-  actions:
-    showMore: Show more...
-    showLess: Show less
-</i18n>

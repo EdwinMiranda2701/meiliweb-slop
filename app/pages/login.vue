@@ -8,16 +8,14 @@
       </RouterLink>
 
       <form class="space-y-4 p-4" @submit.prevent="submit(credentials)">
-        <h1 class="text-lg font-semibold">
-          {{ t('boxTitle') }}
-        </h1>
+        <h1 class="text-lg font-semibold">Connect to your Meilisearch Instance</h1>
 
         <Alert v-if="error" dismissable theme="danger" @close="error = null">
           {{ error }}
         </Alert>
 
         <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-          <label :for="id">{{ t('labels.instanceUrl') }}</label>
+          <label :for="id">Instance URL:</label>
           <input
             v-focus
             v-model="credentials.baseUri"
@@ -29,12 +27,12 @@
         </UniqueId>
 
         <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-          <label :for="id">{{ t('labels.accessToken') }}</label>
+          <label :for="id">Access Token:</label>
           <input v-model="credentials.accessKey" type="password" class="form-input" />
         </UniqueId>
 
         <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-          <label :for="id">{{ t('labels.instanceName') }}</label>
+          <label :for="id">Instance Name (optional):</label>
           <input
             v-model="credentials.name"
             type="text"
@@ -44,7 +42,7 @@
         </UniqueId>
 
         <Button type="submit" icon="solar:login-linear" :loading="loading" class="w-full">
-          <span>{{ t('labels.submit') }}</span>
+          <span>Connect</span>
         </Button>
       </form>
     </div>
@@ -70,8 +68,8 @@ const self: any = reactive({
   error,
   suggestedName: computed(() =>
     '' === self.credentials.baseUri || self.credentials.baseUri?.indexOf('localhost') > -1
-      ? t('placeholders.localInstance')
-      : t('placeholders.productionInstance'),
+      ? 'Local instance'
+      : 'Production',
   ),
 })
 
@@ -104,27 +102,12 @@ const submit = async (credentials: CredentialsRecord) => {
   }
   self.credentials = factory()
 }
-const { t } = useI18n()
 const { suggestedName } = toRefs(self)
 
 useHead({
-  title: t('title'),
+  title: 'Connect',
 })
 </script>
-
-<i18n>
-en:
-  title: Connect
-  boxTitle: Connect to your Meilisearch Instance
-  labels:
-    instanceUrl: "Instance URL:"
-    accessToken: "Access Token:"
-    instanceName: "Instance Name (optional):"
-    submit: "Connect"
-  placeholders:
-    localInstance: "Local instance"
-    productionInstance: "Production"
-</i18n>
 
 <style>
 .bg-bubbles {

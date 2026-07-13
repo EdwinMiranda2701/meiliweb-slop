@@ -1,8 +1,8 @@
 <template>
-  <PromisifiedDialog :title="remote ? t('title.edit') : t('title.create')" v-slot="{ resolve, close }">
+  <PromisifiedDialog :title="remote ? 'Edit remote' : 'Add remote'" v-slot="{ resolve, close }">
     <form class="space-y-4" @submit.prevent="resolve(payload())" @reset.prevent="close()">
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label required :for="id">{{ t('labels.name') }}</Label>
+        <Label required :for="id">Name</Label>
         <input
           :id
           v-model.trim="form.name"
@@ -13,12 +13,12 @@
           autocapitalize="off"
           spellcheck="false"
           type="text"
-          :placeholder="t('placeholders.name')"
+          :placeholder="'ms-1'"
           class="form-input disabled:cursor-not-allowed disabled:bg-gray-100" />
       </UniqueId>
 
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label required :for="id">{{ t('labels.url') }}</Label>
+        <Label required :for="id">URL</Label>
         <input
           :id
           v-model.trim="form.url"
@@ -27,12 +27,12 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          :placeholder="t('placeholders.url')"
+          :placeholder="'http://localhost:7701'"
           class="form-input" />
       </UniqueId>
 
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label :for="id">{{ t('labels.searchApiKey') }}</Label>
+        <Label :for="id">Search API key</Label>
         <input
           :id
           v-model="form.searchApiKey"
@@ -40,12 +40,12 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          :placeholder="t('placeholders.optional')"
+          :placeholder="'Optional'"
           class="form-input" />
       </UniqueId>
 
       <UniqueId as="section" v-slot="{ id }" class="flex flex-col gap-1">
-        <Label :for="id">{{ t('labels.writeApiKey') }}</Label>
+        <Label :for="id">Write API key</Label>
         <input
           :id
           v-model="form.writeApiKey"
@@ -53,7 +53,7 @@
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          :placeholder="t('placeholders.optional')"
+          :placeholder="'Optional'"
           class="form-input" />
       </UniqueId>
 
@@ -81,8 +81,6 @@ type Props = {
   existingNames?: string[]
 }
 const props = defineProps<Props>()
-const { t } = useI18n()
-
 const form = reactive({
   name: props.remote?.name ?? '',
   url: props.remote?.url ?? '',
@@ -98,19 +96,3 @@ const payload = (): RemoteEntry => ({
   writeApiKey: form.writeApiKey.trim() || null,
 })
 </script>
-
-<i18n>
-en:
-  title:
-    create: Add remote
-    edit: Edit remote
-  labels:
-    name: Name
-    url: URL
-    searchApiKey: Search API key
-    writeApiKey: Write API key
-  placeholders:
-    name: ms-1
-    url: http://localhost:7701
-    optional: Optional
-</i18n>

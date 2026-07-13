@@ -5,9 +5,9 @@
     </Badge>
     <li v-if="isTruncated">
       <button @click="showMore = !showMore" class="font-medium text-gray-500">
-        <template v-if="showMore">{{ t('labels.showLess') }}</template>
+        <template v-if="showMore">Show less</template>
         <template v-else>
-          {{ t('labels.showMore', { count: nbRemainingValues }) }}
+          {{ formatMessage('Show {count} more...', { count: nbRemainingValues }) }}
         </template>
       </button>
     </li>
@@ -19,9 +19,9 @@
     </li>
     <li v-if="isTruncated">
       <button @click="showMore = !showMore" class="text-primary-500 hover:text-primary-700 text-xs focus:outline-none">
-        <template v-if="showMore">{{ t('labels.showLess') }}</template>
+        <template v-if="showMore">Show less</template>
         <template v-else>
-          {{ t('labels.showMore', { count: nbRemainingValues }) }}
+          {{ formatMessage('Show {count} more...', { count: nbRemainingValues }) }}
         </template>
       </button>
     </li>
@@ -43,7 +43,6 @@ type Props = {
 const MAX_VALUES_TO_DISPLAY = 10
 const props = defineProps<Props>()
 const { attributesAsBadges } = useIndexLocalSettings(props.indexUid)
-const { t } = useI18n()
 const self: any = reactive({
   showMore: false,
   displayedValues: computed(() => (self.showMore ? props.value : props.value.slice(0, MAX_VALUES_TO_DISPLAY))),
@@ -55,10 +54,3 @@ const self: any = reactive({
 
 const { renderAsBadges, displayedValues, isTruncated, showMore, nbRemainingValues } = toRefs(self)
 </script>
-
-<i18n>
-en:
-  labels:
-    showMore: Show {count} more...
-    showLess: Show less
-</i18n>

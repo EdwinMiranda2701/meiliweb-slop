@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">
-      {{ t('title') }}
+      Displayed attributes
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#displayed-attributes" />
     </h3>
 
@@ -10,7 +10,7 @@
     </Alert>
 
     <UniqueId as="div" v-slot="{ id }" class="space-y-1 *:block">
-      <Label :for="id">{{ t('labels.displayedAttributes') }}</Label>
+      <Label :for="id">Displayed attributes, separated by new lines</Label>
       <Textarea class="h-72 w-full" v-model="editableDisplayedAttributes" />
     </UniqueId>
     <footer class="flex flex-col items-center justify-end sm:flex-row">
@@ -38,13 +38,11 @@ type Props = {
   indexUid: string
 }
 const props = defineProps<Props>()
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 const { value: displayedAttributes, reset, modified } = resettableRef(await index.getDisplayedAttributes())
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Do you want to update your settings?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
@@ -60,51 +58,33 @@ const editableDisplayedAttributes = computed({
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.success.title'),
-    text: t('toasts.success.pendingText'),
+    title: 'Updating displayed attributes',
+    text: 'Please wait...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => index.updateDisplayedAttributes(self.displayedAttributes), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.displayedAttributes)
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: `${t('title')} - ${index.uid}`,
+  title: `${'Displayed attributes'} - ${index.uid}`,
 })
 </script>
-
-<i18n>
-en:
-  title: Displayed attributes
-  labels:
-    displayedAttributes: Displayed attributes, separated by new lines
-  toasts:
-    success:
-      title: Updating displayed attributes
-      pendingText: Please wait...
-      doneText: Done.
-    error:
-      title: Error while updating displayed attributes
-      canceledText: Task was canceled.
-      failedText: Task failed.
-  confirmations:
-    submit: Do you want to update your settings?
-</i18n>

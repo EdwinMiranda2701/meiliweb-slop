@@ -92,9 +92,7 @@
               </ComboboxOption>
             </template>
             <slot v-else name="no-options">
-              <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">
-                {{ t('noOptions') }}
-              </li>
+              <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">No options found.</li>
             </slot>
           </ComboboxOptions>
         </div>
@@ -190,8 +188,6 @@ const filteredItems = computed(() =>
   get(items).filter((item) => !get(selectedKeys).map(uniqueKey).includes(uniqueKey(item))),
 )
 const availableItems = ref(get(items))
-const { t } = useI18n()
-
 const input = templateRef('input')
 const showOptions = () => set(open, true)
 const hideOptions = () => set(open, false)
@@ -257,8 +253,3 @@ watch(query, (query) => (get(input).$el.value = query))
 onMounted(() => nextTick().then(() => (get(input).$el.value = get(query))))
 onMounted(() => props.autofocus && focus())
 </script>
-
-<i18n>
-en:
-  noOptions: No options found.
-</i18n>

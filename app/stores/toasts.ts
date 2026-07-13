@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ulid } from 'ulid'
 import { toRef } from 'vue'
-import { type I18nT } from '../utils'
 
 type CreateToastOptions = {
   title: string
@@ -23,22 +22,22 @@ export type Toast = CreateToastOptions & {
 }
 
 export const TOAST_DEFAULT_TTL = 5000
-export const TOAST_PLEASEWAIT = (t: I18nT) => ({
-  text: t('toasts.texts.pleaseWait'),
+export const TOAST_PLEASEWAIT = () => ({
+  text: 'Please wait...',
   ttl: 0,
   icon: 'fluent:spinner-ios-16-filled',
   iconClasses: 'animate-spin',
 })
 
-export const TOAST_SUCCESS = (t: I18nT) => ({
-  text: t('toasts.texts.done'),
+export const TOAST_SUCCESS = () => ({
+  text: 'Done.',
   ttl: TOAST_DEFAULT_TTL,
   icon: 'lets-icons:check-fill',
   iconClasses: 'text-green-600',
 })
 
-export const TOAST_FAILURE = (t: I18nT) => ({
-  title: t('toasts.titles.error'),
+export const TOAST_FAILURE = () => ({
+  title: 'An error occurred.',
   ttl: TOAST_DEFAULT_TTL,
   icon: 'clarity:error-solid',
   iconClasses: 'text-red-600',

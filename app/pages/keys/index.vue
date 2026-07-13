@@ -1,46 +1,42 @@
 <template>
-  <Layout :title="t('title')" :subtitle="t('subtitle')">
+  <Layout :title="'Access Keys'" :subtitle="'Control how applications and team members access this instance.'">
     <template #actions>
       <Button :as="RouterLink" to="/keys/tenant-token" theme="secondary" icon="heroicons:key">
-        {{ t('actions.generateTenantToken') }}
+        Generate tenant token
       </Button>
-      <Button :as="RouterLink" to="/keys/create" theme="primary" icon="pajamas:doc-new">
-        {{ t('actions.create') }}
-      </Button>
+      <Button :as="RouterLink" to="/keys/create" theme="primary" icon="pajamas:doc-new">Create API key</Button>
     </template>
     <template v-if="keys.length > 0">
       <Table :items="keys" auto-layout>
         <template #columns>
-          <th scope="col">{{ t('columns.key') }}</th>
-          <th scope="col" class="w-40">{{ t('columns.scope') }}</th>
-          <th scope="col" class="w-60">{{ t('columns.permissions') }}</th>
-          <th scope="col" class="w-44">{{ t('columns.expiresAt') }}</th>
+          <th scope="col">Key</th>
+          <th scope="col" class="w-40">Scope</th>
+          <th scope="col" class="w-60">Permissions</th>
+          <th scope="col" class="w-44">Expires</th>
           <th class="w-14">
-            <span class="sr-only">{{ t('columns.actions') }}</span>
+            <span class="sr-only">Actions</span>
           </th>
         </template>
         <template #default="{ item }">
           <td>
             <div class="space-y-1">
-              <div class="font-semibold text-gray-900">{{ item.name || t('placeholders.unnamed') }}</div>
+              <div class="font-semibold text-gray-900">{{ item.name || 'Unnamed key' }}</div>
               <p v-if="item.description" class="text-sm text-gray-600">
                 {{ item.description }}
               </p>
               <div class="flex items-center gap-1.5 font-mono text-xs text-gray-500">
                 <span class="break-all">{{ item.uid }}</span>
-                <ClipboardButton :source="item.uid" :copy-text="t('hints.copyUid')" class="size-3.5 shrink-0" />
+                <ClipboardButton :source="item.uid" :copy-text="'Copy UID'" class="size-3.5 shrink-0" />
               </div>
               <div class="text-xs text-gray-500">
-                {{ t('labels.created', { date: formatDate(item.createdAt) }) }}
+                {{ formatMessage('Created {date}', { date: formatDate(item.createdAt) }) }}
               </div>
             </div>
           </td>
           <td>
             <Badge theme="neutral">{{ scopeLabel(item) }}</Badge>
             <details v-if="!item.indexes.includes('*')" class="mt-2 text-xs">
-              <summary class="cursor-pointer text-gray-500 hover:text-gray-700">
-                {{ t('actions.viewIndexes') }}
-              </summary>
+              <summary class="cursor-pointer text-gray-500 hover:text-gray-700">View indexes</summary>
               <ul class="mt-1 space-y-0.5 font-mono text-gray-600">
                 <li v-for="index of item.indexes" :key="index" class="break-all">{{ index }}</li>
               </ul>
@@ -52,28 +48,20 @@
                 {{ permission }}
               </Badge>
               <Badge v-if="hiddenPermissionCount(item) > 0" theme="neutral">
-                {{ t('labels.more', { count: hiddenPermissionCount(item) }) }}
+                {{ formatMessage('+{count} more', { count: hiddenPermissionCount(item) }) }}
               </Badge>
             </div>
             <details v-if="!item.actions.includes('*')" class="mt-2 text-xs">
-              <summary class="cursor-pointer text-gray-500 hover:text-gray-700">
-                {{ t('actions.viewActions') }}
-              </summary>
+              <summary class="cursor-pointer text-gray-500 hover:text-gray-700">View exact actions</summary>
               <ul class="mt-1 space-y-0.5 font-mono text-gray-600">
                 <li v-for="action of item.actions" :key="action" class="break-all">{{ action }}</li>
               </ul>
             </details>
           </td>
           <td class="whitespace-nowrap">
-            <Badge v-if="expirationState(item).status === 'expired'" theme="danger">
-              {{ t('expiration.expired') }}
-            </Badge>
-            <Badge v-else-if="expirationState(item).status === 'soon'">
-              {{ t('expiration.soon') }}
-            </Badge>
-            <span v-else-if="expirationState(item).status === 'never'" class="text-gray-500">
-              {{ t('expiration.never') }}
-            </span>
+            <Badge v-if="expirationState(item).status === 'expired'" theme="danger">Expired</Badge>
+            <Badge v-else-if="expirationState(item).status === 'soon'">Expiring soon</Badge>
+            <span v-else-if="expirationState(item).status === 'never'" class="text-gray-500">Never</span>
             <span v-else>{{ formatDate(item.expiresAt) }}</span>
           </td>
           <td class="text-right">
@@ -85,7 +73,7 @@
                   :class="{ 'bg-gray-50': active }"
                   @click="copyKey(item)">
                   <Icon name="mingcute:copy-line" class="size-5 opacity-70" />
-                  <span>{{ t('actions.copyKey') }}</span>
+                  <span>Copy key</span>
                 </button>
               </MenuItem>
               <MenuItem v-slot="{ active }">
@@ -95,7 +83,7 @@
                   :class="{ 'bg-red-50': active }"
                   @click="deleteKey(item)">
                   <Icon name="wpf:full-trash" class="size-5 opacity-70" />
-                  <span>{{ t('actions.revoke') }}</span>
+                  <span>Revoke key</span>
                 </button>
               </MenuItem>
             </ContextualMenu>
@@ -114,11 +102,13 @@
       </div>
     </template>
 
-    <EmptyState v-else icon="heroicons:key" :title="t('emptyState.title')" :description="t('emptyState.description')">
+    <EmptyState
+      v-else
+      icon="heroicons:key"
+      :title="'No API keys found'"
+      :description="'Create a key to give an application or team member scoped access to this instance.'">
       <template #actions>
-        <Button :as="RouterLink" to="/keys/create" theme="primary" icon="pajamas:doc-new">
-          {{ t('actions.create') }}
-        </Button>
+        <Button :as="RouterLink" to="/keys/create" theme="primary" icon="pajamas:doc-new">Create API key</Button>
       </template>
     </EmptyState>
   </Layout>
@@ -142,12 +132,11 @@ import { MenuItem } from '@headlessui/vue'
 
 const client = useMeiliClient()
 const { formatDate } = useDateFormatter()
-const { t } = useI18n()
 const { confirm } = useConfirmationDialog()
 const { createToast } = useToasts()
 const { copy } = useClipboard()
 useHead({
-  title: t('title'),
+  title: 'Access Keys',
 })
 
 const itemsPerPage = ref(20)
@@ -162,25 +151,25 @@ const fetchKeys = async (currentOffset = offset.value, limit = itemsPerPage.valu
   })
 
 const permissionLabels: Record<string, string> = {
-  search: t('permissions.search'),
-  documents: t('permissions.documents'),
-  indexes: t('permissions.indexes'),
-  tasks: t('permissions.tasks'),
-  keys: t('permissions.keys'),
-  settings: t('permissions.settings'),
-  version: t('permissions.system'),
-  stats: t('permissions.system'),
-  dumps: t('permissions.system'),
-  snapshots: t('permissions.system'),
+  search: 'Search',
+  documents: 'Documents',
+  indexes: 'Indexes',
+  tasks: 'Tasks',
+  keys: 'Keys',
+  settings: 'Settings',
+  version: 'System',
+  stats: 'System',
+  dumps: 'System',
+  snapshots: 'System',
 }
 const permissions = (key: Key) => {
-  if (key.actions.includes('*')) return [t('permissions.all')]
+  if (key.actions.includes('*')) return ['Full access']
   return [...new Set(key.actions.map((action) => permissionLabels[action.split('.')[0]] ?? action))]
 }
 const visiblePermissions = (key: Key) => permissions(key).slice(0, 2)
 const hiddenPermissionCount = (key: Key) => Math.max(0, permissions(key).length - 2)
 const scopeLabel = (key: Key) =>
-  key.indexes.includes('*') ? t('scope.all') : t('scope.count', { count: key.indexes.length })
+  key.indexes.includes('*') ? 'All indexes' : `${key.indexes.length} ${key.indexes.length === 1 ? 'index' : 'indexes'}`
 const expirationState = (key: Key) => {
   if (!key.expiresAt) return { status: 'never' as const }
   const milliseconds = new Date(key.expiresAt).getTime() - Date.now()
@@ -191,21 +180,28 @@ const expirationState = (key: Key) => {
 
 const copyKey = async (key: Key) => {
   await copy(key.key)
-  createToast({ ...TOAST_SUCCESS(t), title: t('toasts.copied') })
+  createToast({ ...TOAST_SUCCESS(), title: 'Key copied' })
 }
 const deleteKey = async (key: Key) => {
-  if (!(await confirm({ text: t('confirmations.revoke', { name: key.name || key.uid }) }))) return
-  const toast = createToast({ ...TOAST_PLEASEWAIT(t), title: t('toasts.revoking') })
+  if (
+    !(await confirm({
+      text: formatMessage('Revoke “{name}”? Applications using this key will immediately lose access.', {
+        name: key.name || key.uid,
+      }),
+    }))
+  )
+    return
+  const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Revoking key...' })
   try {
     await client.deleteKey(key.uid)
   } catch (error) {
-    toast.update({ ...TOAST_FAILURE(t) })
+    toast.update({ ...TOAST_FAILURE() })
     return
   }
 
   keys.value = keys.value.filter(({ uid }) => uid !== key.uid)
   totalItems.value = Math.max(0, totalItems.value - 1)
-  toast.update({ ...TOAST_SUCCESS(t) })
+  toast.update({ ...TOAST_SUCCESS() })
 
   if (0 === keys.value.length && offset.value > 0) {
     offset.value = Math.max(0, offset.value - itemsPerPage.value)
@@ -216,9 +212,9 @@ const deleteKey = async (key: Key) => {
     await fetchKeys()
   } catch (error) {
     createToast({
-      ...TOAST_FAILURE(t),
-      title: t('toasts.refreshFailed'),
-      text: t('toasts.refreshFailedText'),
+      ...TOAST_FAILURE(),
+      title: 'Key revoked, but refresh failed',
+      text: 'Reload the page to refresh the key list.',
     })
   }
 }
@@ -227,60 +223,3 @@ watch([offset, itemsPerPage], ([currentOffset, limit]) => fetchKeys(currentOffse
 const handlePageChange = (page: number) => (offset.value = (page - 1) * itemsPerPage.value)
 await fetchKeys()
 </script>
-
-<i18n>
-en:
-  title: Access Keys
-  subtitle: Control how applications and team members access this instance.
-  columns:
-    key: Key
-    scope: Scope
-    permissions: Permissions
-    actions: Actions
-    expiresAt: Expires
-  labels:
-    created: Created {date}
-    more: +{count} more
-  placeholders:
-    unnamed: Unnamed key
-  actions:
-    create: Create API key
-    generateTenantToken: Generate tenant token
-    copyKey: Copy key
-    revoke: Revoke key
-    viewIndexes: View indexes
-    viewActions: View exact actions
-  hints:
-    copyUid: Copy UID
-  scope:
-    all: All indexes
-    count: '{count} index | {count} indexes'
-  permissions:
-    all: Full access
-    search: Search
-    documents: Documents
-    indexes: Indexes
-    tasks: Tasks
-    keys: Keys
-    settings: Settings
-    system: System
-  expiration:
-    never: Never
-    expired: Expired
-    soon: Expiring soon
-  emptyState:
-    title: No API keys found
-    description: Create a key to give an application or team member scoped access to this instance.
-  confirmations:
-    revoke: Revoke “{name}”? Applications using this key will immediately lose access.
-  toasts:
-    copied: Key copied
-    revoking: Revoking key...
-    refreshFailed: Key revoked, but refresh failed
-    refreshFailedText: Reload the page to refresh the key list.
-    titles:
-      error: An error occurred.
-    texts:
-      pleaseWait: Please wait...
-      done: Done.
-</i18n>

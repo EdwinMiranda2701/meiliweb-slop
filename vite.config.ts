@@ -1,4 +1,3 @@
-import vueI18n from '@intlify/unplugin-vue-i18n/vite'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
@@ -34,23 +33,11 @@ export default defineConfig({
   },
   plugins: lazyPlugins(() => [
     vue(),
-    vueI18n({
-      defaultSFCLang: 'yaml',
-    }),
     tailwindcss(),
     AutoImport({
       dts: 'app/auto-imports.d.ts',
       dirs: ['app/composables', 'app/stores', 'app/utils', 'app/runtime'],
-      imports: [
-        'vue',
-        'vue-router',
-        'pinia',
-        '@vueuse/core',
-        {
-          '@unhead/vue': ['useHead'],
-          'vue-i18n': ['useI18n'],
-        },
-      ],
+      imports: ['vue', 'vue-router', 'pinia', '@vueuse/core', { '@unhead/vue': ['useHead'] }],
       vueTemplate: true,
     }),
     Components({

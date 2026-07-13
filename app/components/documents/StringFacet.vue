@@ -12,7 +12,7 @@
         :stringify="stringifyFacetHit"
         :unique-key="facetHitKey"
         :filter="keepServerResults"
-        :input-attrs="{ placeholder: t('placeholder') }"
+        :input-attrs="{ placeholder: 'Search for facet values...' }"
         hide-tags
         auto-hide
         class="block w-full">
@@ -25,15 +25,13 @@
           </li>
         </template>
         <template #no-options>
-          <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">
-            {{ t('emptyState') }}
-          </li>
+          <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">No facet value found.</li>
         </template>
       </MultiCombobox>
 
       <div class="flex flex-wrap gap-x-6 gap-y-3">
-        <Toggle v-model="self.isLinked" :label="t('labels.link')" />
-        <Toggle v-model="shouldIncludeAll" :label="t('labels.matchAll')" />
+        <Toggle v-model="self.isLinked" :label="'Link to other filters'" />
+        <Toggle v-model="shouldIncludeAll" :label="'Match all selected values'" />
       </div>
 
       <ul class="flex flex-wrap gap-2 empty:hidden">
@@ -42,7 +40,9 @@
             as="button"
             type="button"
             v-tippy="{
-              content: included ? t('hints.included', { value }) : t('hints.excluded', { value }),
+              content: included
+                ? formatMessage('`{value}` is included - click to exclude', { value })
+                : formatMessage('`{value}` is excluded - click to remove', { value }),
               hideOnClick: false,
             }"
             :theme="included ? 'success' : 'danger'"
@@ -75,7 +75,6 @@ type Props = {
 }
 
 const props = defineProps<Props>()
-const { t } = useI18n()
 const self = reactive({
   facetHits: [] as FacetHit[],
   facetQuery: '',
@@ -123,15 +122,3 @@ onMounted(async () => {
 })
 await hydrateFacetValues()
 </script>
-
-<i18n>
-en:
-  emptyState: No facet value found.
-  placeholder: Search for facet values...
-  labels:
-    link: Link to other filters
-    matchAll: Match all selected values
-  hints:
-    included: "`{value}` is included - click to exclude"
-    excluded: "`{value}` is excluded - click to remove"
-</i18n>

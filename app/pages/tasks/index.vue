@@ -1,5 +1,5 @@
 <template>
-  <Layout :title="t('title')">
+  <Layout :title="'Tasks'">
     <DefineTreeRendering v-slot="{ value }">
       <div v-if="'object' === typeof value && null !== value" class="table">
         <div v-for="[_key, _value] of Object.entries(value)" class="table-row">
@@ -14,17 +14,7 @@
       </div>
       <span v-else>{{ value }}</span>
     </DefineTreeRendering>
-    <Table
-      :items="tasks.results"
-      :columns="[
-        t('columns.type'),
-        t('columns.status'),
-        t('columns.indexUid'),
-        t('columns.details'),
-        t('columns.date'),
-        t('columns.duration'),
-        '',
-      ]">
+    <Table :items="tasks.results" :columns="['Type', 'Status', 'Index', 'Details', 'Date', 'Duration', '']">
       <template #default="{ index }">
         <td class="whitespace-nowrap">
           {{ stringifyTaskType(taskAt(index).type) }}
@@ -46,7 +36,7 @@
           <UseTreeRendering v-if="'failed' === taskAt(index).status" :value="taskAt(index).error" />
           <span v-else-if="'documentAdditionOrUpdate' === taskAt(index).type">
             {{
-              t('labels.documentIndexRatio', {
+              formatMessage('Indexed {indexedDocuments}/{receivedDocuments}', {
                 indexedDocuments: taskAt(index).details?.indexedDocuments ?? 0,
                 receivedDocuments: taskAt(index).details?.receivedDocuments,
               })
@@ -70,7 +60,7 @@
               icon="mdi:close"
               @click="cancelTask(taskAt(index))"
               class="w-full flex-row-reverse">
-              {{ t('buttons.cancel') }}
+              Cancel
             </Button>
           </template>
         </td>
@@ -91,10 +81,8 @@ import Button from '~/components/layout/forms/Button.vue'
 import DocumentationLink from '~/components/layout/DocumentationLink.vue'
 import { createReusableTemplate, watchImmediate } from '@vueuse/core'
 import InfiniteLoading from 'v3-infinite-loading'
-
-const { t } = useI18n()
 useHead({
-  title: t('title'),
+  title: 'Tasks',
 })
 
 const meili = useMeiliClient()
@@ -111,17 +99,17 @@ const self = reactive({
 const { formatDate, formatDuration } = useDateFormatter()
 const stringifyTaskType = (type: string) =>
   match(type, [
-    ['indexCreation', t('taskTypes.indexCreation')],
-    ['indexUpdate', t('taskTypes.indexUpdate')],
-    ['indexDeletion', t('taskTypes.indexDeletion')],
-    ['indexSwap', t('taskTypes.indexSwap')],
-    ['documentAdditionOrUpdate', t('taskTypes.documentAdditionOrUpdate')],
-    ['documentDeletion', t('taskTypes.documentDeletion')],
-    ['settingsUpdate', t('taskTypes.settingsUpdate')],
-    ['dumpCreation', t('taskTypes.dumpCreation')],
-    ['taskCancelation', t('taskTypes.taskCancelation')],
-    ['taskDeletion', t('taskTypes.taskDeletion')],
-    ['snapshotCreation', t('taskTypes.snapshotCreation')],
+    ['indexCreation', 'Index creation'],
+    ['indexUpdate', 'Index update'],
+    ['indexDeletion', 'Index deletion'],
+    ['indexSwap', 'Index swap'],
+    ['documentAdditionOrUpdate', 'Document addition/update'],
+    ['documentDeletion', 'Document deletion'],
+    ['settingsUpdate', 'Settings update'],
+    ['dumpCreation', 'Dump creation'],
+    ['taskCancelation', 'Task cancelation'],
+    ['taskDeletion', 'Task deletion'],
+    ['snapshotCreation', 'Snapshot creation'],
     [match.default, type],
   ])
 
@@ -138,12 +126,12 @@ const handleInfiniteLoading = async () => {
   self.tasks.results.push(...nextTasks.results)
 }
 const cancelTask = async (task: Task) => {
-  if (!(await confirm({ text: t('confirmations.cancelTask') }))) {
+  if (!(await confirm({ text: 'Are you sure you want to cancel this task?' }))) {
     return
   }
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
-    title: t('toasts.cancelTask'),
+    ...TOAST_PLEASEWAIT(),
+    title: 'Cancelling task',
   })
   const cancelTask = await meili.tasks.cancelTasks({ uids: [task.uid] })
   await meili.tasks.waitForTask(cancelTask.taskUid)
@@ -180,33 +168,3 @@ watch(
   { immediate: true, deep: true },
 )
 </script>
-
-<i18n>
-en:
-  title: Tasks
-  columns:
-    indexUid: Index
-    status: Status
-    type: Type
-    details: Details
-    date: Date
-    duration: Duration
-  taskTypes:
-    indexCreation: Index creation
-    indexUpdate: Index update
-    indexDeletion: Index deletion
-    indexSwap: Index swap
-    documentAdditionOrUpdate: Document addition/update
-    documentDeletion: Document deletion
-    settingsUpdate: Settings update
-    dumpCreation: Dump creation
-    taskCancelation: Task cancelation
-    taskDeletion: Task deletion
-    snapshotCreation: Snapshot creation
-  labels:
-    documentIndexRatio: Indexed {indexedDocuments}/{receivedDocuments}
-  toasts:
-    cancelTask: Cancelling task
-  confirmations:
-    cancelTask: Are you sure you want to cancel this task?
-</i18n>

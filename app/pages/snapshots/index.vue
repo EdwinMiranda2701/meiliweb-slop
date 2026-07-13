@@ -1,5 +1,5 @@
 <template>
-  <Layout :title="t('title')">
+  <Layout :title="'Snapshots'">
     <template #title-actions>
       <DocumentationLink
         href="https://www.meilisearch.com/docs/learn/advanced/snapshots_vs_dumps#snapshots"
@@ -10,14 +10,14 @@
 
     <template #actions>
       <Button type="button" theme="primary" icon="clarity:backup-solid" :disabled="loading" @click="createSnapshot()">
-        {{ t('actions.create') }}
+        Create snapshot
       </Button>
     </template>
 
     <Alert v-if="error" dismissable theme="danger" @close="error = null">
       {{ error }}
     </Alert>
-    <Table :items="tasks.results" :columns="[t('columns.date'), t('columns.status'), t('columns.duration')]">
+    <Table :items="tasks.results" :columns="['Date', 'Status', 'Duration']">
       <template #default="{ index }">
         <td class="whitespace-nowrap">
           {{ formatDate(taskDate(taskAt(index))) }}
@@ -46,8 +46,6 @@ import DocumentationLink from '~/components/layout/DocumentationLink.vue'
 import Badge from '~/components/layout/Badge.vue'
 import Button from '~/components/layout/forms/Button.vue'
 import type { Task } from 'meilisearch'
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const fetchTasks = () => tryOrThrow(() => meili.tasks.getTasks({ types: ['snapshotCreation'] }))
 const { formatDate, formatDuration } = useDateFormatter()
@@ -55,8 +53,8 @@ const { createToast } = useToasts()
 const processTask = useTask()
 const { loading, error, handle } = useFormSubmit({
   confirm: {
-    title: t('confirmations.create.title'),
-    text: t('confirmations.create.text'),
+    title: 'Create a snapshot now?',
+    text: 'Snapshot tasks take priority over all other tasks in the queue. This means that a newly created snapshot task will be processed as soon as the current task is finished.',
   },
 })
 const self = reactive({
@@ -70,8 +68,8 @@ const taskDate = (task: Task) => {
 }
 const createSnapshot = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
-    title: t('toasts.create.title'),
+    ...TOAST_PLEASEWAIT(),
+    title: 'Creating snapshot...',
     immediate: false,
   })
 
@@ -79,47 +77,25 @@ const createSnapshot = async () => {
     toast.spawn()
     await processTask(() => meili.createSnapshot(), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         self.tasks = await fetchTasks()
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         }),
     })
   })
 }
 
 useHead({
-  title: t('title'),
+  title: 'Snapshots',
 })
 const { tasks } = toRefs(self)
 </script>
-
-<i18n>
-en:
-  title: Snapshots
-  columns:
-    snapshotUid: Snapshot Uid
-    status: Status
-    type: Type
-    date: Date
-    duration: Duration
-  actions:
-    create: Create snapshot
-  confirmations:
-    create:
-      title: Create a snapshot now?
-      text: Snapshot tasks take priority over all other tasks in the queue.
-        This means that a newly created snapshot task will be processed as soon as the current task is finished.
-  toasts:
-    create:
-      title: Creating snapshot...
-      pendingText: Your snapshot is being created, please wait...
-</i18n>

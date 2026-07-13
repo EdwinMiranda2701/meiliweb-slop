@@ -1,21 +1,24 @@
 <template>
-  <Layout :title="t('title')" :subtitle="t('subtitle')">
+  <Layout
+    :title="'Network'"
+    :subtitle="'Manage this instance\'s network topology — its identity, remote instances and shards.'">
     <template #title-actions>
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/network" />
     </template>
 
-    <Alert v-if="loadError" theme="danger" :title="t('errors.unavailable.title')">
-      {{ t('errors.unavailable.text') }}
+    <Alert v-if="loadError" theme="danger" :title="'Network unavailable'">
+      This Meilisearch instance does not expose the network endpoint. It may be running a version older than 1.37, or
+      the "network" experimental feature is disabled.
     </Alert>
 
     <div v-else class="space-y-8">
       <!-- Identity: self & leader -->
       <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
-        <h2 class="mb-1 text-lg font-semibold text-gray-900">{{ t('identity.title') }}</h2>
-        <p class="mb-4 text-sm text-gray-500">{{ t('identity.subtitle') }}</p>
+        <h2 class="mb-1 text-lg font-semibold text-gray-900">Identity</h2>
+        <p class="mb-4 text-sm text-gray-500">The name of this instance in the network and the current leader.</p>
         <form class="flex flex-col gap-4 sm:flex-row sm:items-end" @submit.prevent="saveIdentity()">
           <UniqueId as="div" v-slot="{ id }" class="flex flex-1 flex-col gap-1">
-            <Label :for="id">{{ t('identity.self') }}</Label>
+            <Label :for="id">Self</Label>
             <input
               :id
               v-model.trim="identity.self"
@@ -23,11 +26,11 @@
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
-              :placeholder="t('identity.selfPlaceholder')"
+              :placeholder="'e.g. ms-0'"
               class="form-input w-full" />
           </UniqueId>
           <UniqueId as="div" v-slot="{ id }" class="flex flex-1 flex-col gap-1">
-            <Label :for="id">{{ t('identity.leader') }}</Label>
+            <Label :for="id">Leader</Label>
             <input
               :id
               v-model.trim="identity.leader"
@@ -35,12 +38,10 @@
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
-              :placeholder="t('identity.leaderPlaceholder')"
+              :placeholder="'e.g. ms-0'"
               class="form-input w-full" />
           </UniqueId>
-          <Button type="submit" theme="primary" :disabled="!identityChanged">
-            {{ t('actions.save') }}
-          </Button>
+          <Button type="submit" theme="primary" :disabled="!identityChanged">Save</Button>
         </form>
       </section>
 
@@ -48,24 +49,16 @@
       <section class="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
         <header class="flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-semibold text-gray-900">{{ t('remotes.title') }}</h2>
-            <p class="text-sm text-gray-500">{{ t('remotes.subtitle') }}</p>
+            <h2 class="text-lg font-semibold text-gray-900">Remotes</h2>
+            <p class="text-sm text-gray-500">Other Meilisearch instances participating in this network.</p>
           </div>
-          <Button theme="primary" icon="heroicons:plus" @click="addRemote()">
-            {{ t('actions.addRemote') }}
-          </Button>
+          <Button theme="primary" icon="heroicons:plus" @click="addRemote()">Add remote</Button>
         </header>
 
         <Table
           v-if="remoteEntries.length"
           :items="remoteEntries"
-          :columns="[
-            t('columns.name'),
-            t('columns.url'),
-            t('columns.searchApiKey'),
-            t('columns.writeApiKey'),
-            t('columns.actions'),
-          ]">
+          :columns="['Name', 'URL', 'Search API key', 'Write API key', 'Actions']">
           <template #default="{ index: i }">
             <td class="font-medium">{{ remoteEntries[i].name }}</td>
             <td class="break-all">{{ remoteEntries[i].url }}</td>
@@ -73,26 +66,26 @@
               <span v-if="remoteEntries[i].searchApiKey" class="font-mono text-sm break-all">
                 {{ remoteEntries[i].searchApiKey }}
               </span>
-              <span v-else class="text-sm font-light text-gray-500 italic">{{ t('placeholders.none') }}</span>
+              <span v-else class="text-sm font-light text-gray-500 italic">None</span>
             </td>
             <td>
               <span v-if="remoteEntries[i].writeApiKey" class="font-mono text-sm break-all">
                 {{ remoteEntries[i].writeApiKey }}
               </span>
-              <span v-else class="text-sm font-light text-gray-500 italic">{{ t('placeholders.none') }}</span>
+              <span v-else class="text-sm font-light text-gray-500 italic">None</span>
             </td>
             <td>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  v-tippy="t('actions.edit')"
+                  v-tippy="'Edit'"
                   class="hover:text-primary-600 text-gray-500"
                   @click="editRemote(remoteEntries[i])">
                   <Icon name="heroicons:pencil-square" />
                 </button>
                 <button
                   type="button"
-                  v-tippy="t('actions.delete')"
+                  v-tippy="'Delete'"
                   class="text-gray-500 hover:text-red-600"
                   @click="removeRemote(remoteEntries[i].name)">
                   <Icon name="heroicons:trash" />
@@ -101,45 +94,42 @@
             </td>
           </template>
         </Table>
-        <EmptyState v-else icon="heroicons:globe-alt" :title="t('remotes.empty')" />
+        <EmptyState v-else icon="heroicons:globe-alt" :title="'No remotes configured yet.'" />
       </section>
 
       <!-- Shards -->
       <section class="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
         <header class="flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-semibold text-gray-900">{{ t('shards.title') }}</h2>
-            <p class="text-sm text-gray-500">{{ t('shards.subtitle') }}</p>
+            <h2 class="text-lg font-semibold text-gray-900">Shards</h2>
+            <p class="text-sm text-gray-500">Groups of remotes that documents are distributed across.</p>
           </div>
           <Button theme="primary" icon="heroicons:plus" :disabled="!remoteNames.length" @click="addShard()">
-            {{ t('actions.addShard') }}
+            Add shard
           </Button>
         </header>
 
-        <Table
-          v-if="shardEntries.length"
-          :items="shardEntries"
-          :columns="[t('columns.name'), t('columns.remotes'), t('columns.actions')]">
+        <Table v-if="shardEntries.length" :items="shardEntries" :columns="['Name', 'Remotes', 'Actions']">
           <template #default="{ index: i }">
             <td class="font-medium">{{ shardEntries[i].name }}</td>
             <td>
               <div v-if="shardEntries[i].remotes.length" class="flex flex-wrap gap-1">
                 <Badge v-for="name in shardEntries[i].remotes" :key="name" theme="neutral">{{ name }}</Badge>
               </div>
-              <span v-else class="text-sm font-light text-gray-500 italic">{{ t('placeholders.none') }}</span>
+              <span v-else class="text-sm font-light text-gray-500 italic">None</span>
             </td>
             <td>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  v-tippy="t('actions.edit')"
+                  v-tippy="'Edit'"
                   class="hover:text-primary-600 text-gray-500"
                   @click="editShard(shardEntries[i])">
                   <Icon name="heroicons:pencil-square" />
                 </button>
                 <button
                   type="button"
-                  v-tippy="t('actions.delete')"
+                  v-tippy="'Delete'"
                   class="text-gray-500 hover:text-red-600"
                   @click="removeShard(shardEntries[i].name)">
                   <Icon name="heroicons:trash" />
@@ -148,7 +138,7 @@
             </td>
           </template>
         </Table>
-        <EmptyState v-else icon="heroicons:squares-2x2" :title="t('shards.empty')" />
+        <EmptyState v-else icon="heroicons:squares-2x2" :title="'No shards configured yet.'" />
       </section>
     </div>
   </Layout>
@@ -179,8 +169,6 @@ import {
 
 type RemoteEntry = { name: string } & Remote
 type ShardEntry = { name: string; remotes: string[] }
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const { credentials } = useCredentials()
 const { createToast } = useToasts()
@@ -188,7 +176,7 @@ const { confirm } = useConfirmationDialog()
 const { openDialog } = usePromisifiedDialogs()
 
 // Register lifecycle-bound composables before the first `await` so they keep their component context.
-useHead({ title: t('title') })
+useHead({ title: 'Network' })
 
 const empty = (): NetworkTopology => ({ self: null, leader: null, remotes: {}, shards: {} })
 
@@ -242,7 +230,7 @@ const shardEntries = computed<ShardEntry[]>(() =>
  * (no task object), so we don't wrap it in useTask. Returns the updated topology.
  */
 const patch = async (update: NetworkUpdate, toastTitle: string) => {
-  const toast = createToast({ ...TOAST_PLEASEWAIT(t), title: toastTitle })
+  const toast = createToast({ ...TOAST_PLEASEWAIT(), title: toastTitle })
   try {
     const response = await fetch(`${credentials!.baseUri.replace(/\/$/, '')}/network`, {
       method: 'PATCH',
@@ -259,15 +247,15 @@ const patch = async (update: NetworkUpdate, toastTitle: string) => {
     const result = (await response.json()) as Partial<NetworkTopology> & { taskUid?: number }
     if (result.taskUid != null) await meili.tasks.waitForTask(result.taskUid)
     await load()
-    toast.update({ ...TOAST_SUCCESS(t) })
+    toast.update({ ...TOAST_SUCCESS() })
   } catch (e) {
-    toast.update({ ...TOAST_FAILURE(t) })
+    toast.update({ ...TOAST_FAILURE() })
     throw e
   }
 }
 
 const saveIdentity = () =>
-  patch({ self: identity.self || null, leader: identity.leader || null }, t('toasts.savingIdentity')).catch(() => {})
+  patch({ self: identity.self || null, leader: identity.leader || null }, 'Saving network identity...').catch(() => {})
 
 const addRemote = async () => {
   try {
@@ -289,13 +277,13 @@ const editRemote = async (remote: RemoteEntry) => {
 
 const upsertRemote = (entry: RemoteEntry) => {
   const { name, ...remote } = entry
-  return patch({ remotes: { [name]: remote } }, t('toasts.savingRemote', { name })).catch(() => {})
+  return patch({ remotes: { [name]: remote } }, formatMessage('Saving remote "{name}"...', { name })).catch(() => {})
 }
 
 const removeRemote = async (name: string) => {
-  if (!(await confirm({ text: t('confirmations.removeRemote', { name }) }))) return
+  if (!(await confirm({ text: formatMessage('Do you really want to remove the remote "{name}"?', { name }) }))) return
   // Passing `null` removes the remote; Meilisearch auto-removes it from any shards too.
-  await patch({ remotes: { [name]: null } }, t('toasts.removingRemote', { name })).catch(() => {})
+  await patch({ remotes: { [name]: null } }, formatMessage('Removing remote "{name}"...', { name })).catch(() => {})
 }
 
 const addShard = async () => {
@@ -303,7 +291,7 @@ const addShard = async () => {
     const result = (await openDialog(ShardEditorModal, { remoteNames: remoteNames.value })) as ShardEntry
     await patch(
       { shards: { [result.name]: { remotes: result.remotes } } },
-      t('toasts.savingShard', { name: result.name }),
+      formatMessage('Saving shard "{name}"...', { name: result.name }),
     ).catch(() => {})
   } catch (e) {
     if (!(e instanceof DismissedDialog)) throw e
@@ -320,7 +308,7 @@ const editShard = async (shard: ShardEntry) => {
     // A non-null `remotes` array replaces the whole set for this shard.
     await patch(
       { shards: { [result.name]: { remotes: result.remotes } } },
-      t('toasts.savingShard', { name: result.name }),
+      formatMessage('Saving shard "{name}"...', { name: result.name }),
     ).catch(() => {})
   } catch (e) {
     if (!(e instanceof DismissedDialog)) throw e
@@ -328,59 +316,9 @@ const editShard = async (shard: ShardEntry) => {
 }
 
 const removeShard = async (name: string) => {
-  if (!(await confirm({ text: t('confirmations.removeShard', { name }) }))) return
-  await patch({ shards: { [name]: null } }, t('toasts.removingShard', { name })).catch(() => {})
+  if (!(await confirm({ text: formatMessage('Do you really want to remove the shard "{name}"?', { name }) }))) return
+  await patch({ shards: { [name]: null } }, formatMessage('Removing shard "{name}"...', { name })).catch(() => {})
 }
 
 const { loadError } = toRefs(self)
 </script>
-
-<i18n>
-en:
-  title: Network
-  subtitle: Manage this instance's network topology — its identity, remote instances and shards.
-  errors:
-    unavailable:
-      title: Network unavailable
-      text: This Meilisearch instance does not expose the network endpoint.
-            It may be running a version older than 1.37, or the "network" experimental feature is disabled.
-  identity:
-    title: Identity
-    subtitle: The name of this instance in the network and the current leader.
-    self: Self
-    selfPlaceholder: 'e.g. ms-0'
-    leader: Leader
-    leaderPlaceholder: 'e.g. ms-0'
-  remotes:
-    title: Remotes
-    subtitle: Other Meilisearch instances participating in this network.
-    empty: No remotes configured yet.
-  shards:
-    title: Shards
-    subtitle: Groups of remotes that documents are distributed across.
-    empty: No shards configured yet.
-  columns:
-    name: Name
-    url: URL
-    searchApiKey: Search API key
-    writeApiKey: Write API key
-    remotes: Remotes
-    actions: Actions
-  placeholders:
-    none: None
-  actions:
-    save: Save
-    addRemote: Add remote
-    addShard: Add shard
-    edit: Edit
-    delete: Delete
-  confirmations:
-    removeRemote: 'Do you really want to remove the remote "{name}"?'
-    removeShard: 'Do you really want to remove the shard "{name}"?'
-  toasts:
-    savingIdentity: Saving network identity...
-    savingRemote: 'Saving remote "{name}"...'
-    removingRemote: 'Removing remote "{name}"...'
-    savingShard: 'Saving shard "{name}"...'
-    removingShard: 'Removing shard "{name}"...'
-</i18n>

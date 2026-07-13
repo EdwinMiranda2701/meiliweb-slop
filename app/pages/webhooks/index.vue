@@ -1,5 +1,5 @@
 <template>
-  <Layout :title="t('title')">
+  <Layout :title="'Webhooks'">
     <template #title-actions>
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/webhooks" />
     </template>
@@ -8,22 +8,22 @@
         theme="primary"
         icon="pajamas:doc-new"
         :disabled="limitReached"
-        v-tippy="limitReached ? t('hints.limitReached', { max: WEBHOOK_MAX_EDITABLE }) : undefined"
+        v-tippy="
+          limitReached
+            ? formatMessage('Meilisearch allows at most {max} editable webhooks.', { max: WEBHOOK_MAX_EDITABLE })
+            : undefined
+        "
         @click="openEditor(null)">
-        {{ t('actions.create') }}
+        Create
       </Button>
     </template>
 
-    <Table
-      :items="webhooks"
-      :columns="[t('columns.url'), t('columns.uuid'), t('columns.headers'), t('columns.actions')]">
+    <Table :items="webhooks" :columns="['URL', 'UUID', 'Headers', 'Actions']">
       <template #default="{ index: i }">
         <td>
           <span class="flex min-w-0 items-start gap-2">
             <span class="max-w-xl break-all whitespace-normal">{{ webhooks[i].url }}</span>
-            <Badge v-if="!webhooks[i].isEditable" theme="neutral" class="shrink-0">
-              {{ t('badges.readOnly') }}
-            </Badge>
+            <Badge v-if="!webhooks[i].isEditable" theme="neutral" class="shrink-0">Read-only</Badge>
           </span>
         </td>
         <td>
@@ -34,28 +34,32 @@
         </td>
         <td>
           <span v-if="headerCount(webhooks[i])" class="text-sm">
-            {{ t('headerCount', headerCount(webhooks[i])) }}
+            {{
+              formatMessage(headerCount(webhooks[i]) === 1 ? '{count} header' : '{count} headers', {
+                count: headerCount(webhooks[i]),
+              })
+            }}
           </span>
-          <span v-else class="text-sm font-light text-gray-500 italic">{{ t('placeholders.noHeaders') }}</span>
+          <span v-else class="text-sm font-light text-gray-500 italic">None</span>
         </td>
         <td>
           <div v-if="webhooks[i].isEditable" class="flex items-center gap-2">
             <button
               type="button"
-              v-tippy="t('actions.edit')"
+              v-tippy="'Edit'"
               class="hover:text-primary-600 text-gray-500"
               @click="openEditor(webhooks[i])">
               <Icon name="heroicons:pencil-square" />
             </button>
             <button
               type="button"
-              v-tippy="t('actions.delete')"
+              v-tippy="'Delete'"
               class="text-gray-500 hover:text-red-600"
               @click="confirmDelete(webhooks[i])">
               <Icon name="heroicons:trash" />
             </button>
           </div>
-          <span v-else class="text-sm font-light text-gray-500 italic">{{ t('placeholders.cliManaged') }}</span>
+          <span v-else class="text-sm font-light text-gray-500 italic">Defined via CLI</span>
         </td>
       </template>
     </Table>
@@ -74,9 +78,7 @@ import WebhookEditor from '~/components/webhooks/WebhookEditor.vue'
 import { useWebhooks, WEBHOOK_MAX_EDITABLE, type Webhook } from '~/composables'
 import { useConfirmationDialog, TOAST_FAILURE, TOAST_PLEASEWAIT, TOAST_SUCCESS, useToasts } from '~/stores'
 import { tryOrThrow } from '~/utils'
-
-const { t } = useI18n()
-useHead({ title: t('title') })
+useHead({ title: 'Webhooks' })
 
 const { list, remove } = useWebhooks()
 const { confirm } = useConfirmationDialog()
@@ -98,42 +100,16 @@ const openEditor = (webhook: Webhook | null) => {
 }
 
 const confirmDelete = async (webhook: Webhook) => {
-  if (!(await confirm({ text: t('confirmations.delete') }))) {
+  if (!(await confirm({ text: 'Do you really want to delete this webhook?' }))) {
     return
   }
-  const toast = createToast({ ...TOAST_PLEASEWAIT(t), title: t('toasts.deleting') })
+  const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Deleting webhook...' })
   try {
     await remove(webhook.uuid)
-    toast.update({ ...TOAST_SUCCESS(t) })
+    toast.update({ ...TOAST_SUCCESS() })
     await refresh()
   } catch (e) {
-    toast.update({ ...TOAST_FAILURE(t) })
+    toast.update({ ...TOAST_FAILURE() })
   }
 }
 </script>
-
-<i18n>
-en:
-  title: Webhooks
-  columns:
-    url: URL
-    uuid: UUID
-    headers: Headers
-    actions: Actions
-  badges:
-    readOnly: Read-only
-  headerCount: '{count} header | {count} headers'
-  placeholders:
-    noHeaders: None
-    cliManaged: Defined via CLI
-  actions:
-    create: Create
-    edit: Edit
-    delete: Delete
-  hints:
-    limitReached: 'Meilisearch allows at most {max} editable webhooks.'
-  confirmations:
-    delete: Do you really want to delete this webhook?
-  toasts:
-    deleting: Deleting webhook...
-</i18n>

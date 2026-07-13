@@ -2,9 +2,10 @@
   <form class="space-y-4" @reset.prevent="handleReset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-start justify-between">
       <span class="inline-flex flex-col gap-1">
-        <span class="text-xl font-semibold">{{ t('title') }}</span>
+        <span class="text-xl font-semibold">Ranking Rules</span>
         <span class="text-sm text-gray-600 italic">
-          {{ t('description') }}
+          Rules applied in order to rank search results. Built-in rules cannot be removed. Drag-and-drop to reorder, and
+          add custom rules based on document attributes.
         </span>
       </span>
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#ranking-rules" />
@@ -19,7 +20,7 @@
         <dl class="flex-1 overflow-hidden">
           <template v-if="isBuiltIn(rule)">
             <dt class="font-medium capitalize">{{ rule }}</dt>
-            <dd class="text-xs text-gray-600 italic">{{ t(`descriptions.${rule}`) }}</dd>
+            <dd class="text-xs text-gray-600 italic">{{ BUILT_IN_RULE_DESCRIPTIONS[rule] }}</dd>
           </template>
           <template v-else>
             <dt class="flex items-center gap-1.5 font-medium">
@@ -34,7 +35,9 @@
               </span>
               <span class="truncate">{{ parseCustomRule(rule)?.field }}</span>
             </dt>
-            <dd class="text-xs text-gray-600 italic">{{ t('descriptions.custom') }}</dd>
+            <dd class="text-xs text-gray-600 italic">
+              Custom ranking rule — sorts results by the value of this attribute.
+            </dd>
           </template>
         </dl>
         <div class="flex shrink-0 items-center gap-1">
@@ -42,7 +45,7 @@
             v-if="!isBuiltIn(rule)"
             type="button"
             class="text-gray-400 transition-colors hover:text-red-500"
-            :title="t('actions.removeRule')"
+            :title="'Remove rule'"
             @click="removeRule(rule)">
             <Icon name="mdi:close" />
           </button>
@@ -56,7 +59,7 @@
         v-model="newRuleField"
         type="text"
         class="form-input flex-1 text-sm"
-        :placeholder="t('placeholders.fieldName')"
+        :placeholder="'e.g. price or publication_year'"
         @keydown.enter.prevent="addCustomRule()" />
       <select v-model="newRuleDirection" class="form-input shrink-0 text-sm">
         <option value="asc">↑ asc</option>
@@ -69,7 +72,7 @@
         size="small"
         :disabled="!newRuleField.trim()"
         @click="addCustomRule()">
-        {{ t('actions.addRule') }}
+        Add rule
       </Button>
     </div>
 
@@ -80,7 +83,7 @@
         icon="mdi:bin"
         :disabled="loading || 0 === rankingRules.length"
         @click="resetToInitialValue()">
-        {{ t('buttons.reset') }}
+        Reset to defaults
       </Button>
       <Buttons>
         <Button type="submit" :disabled="!modified || loading" :loading="loading" />
@@ -107,6 +110,14 @@ type Props = {
 const props = defineProps<Props>()
 
 const BUILT_IN_RULES = ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness']
+const BUILT_IN_RULE_DESCRIPTIONS: Record<string, string> = {
+  words: 'Sorts results by decreasing number of matched query terms.',
+  typo: 'Sorts results by increasing number of typos.',
+  proximity: 'Sorts results by increasing distance between matched query terms.',
+  attribute: 'Sorts results based on the attribute ranking order.',
+  sort: 'Sorts results based on parameters decided at query time.',
+  exactness: 'Sorts results based on the similarity of the matched words with the query words.',
+}
 
 function isBuiltIn(rule: string): boolean {
   return BUILT_IN_RULES.includes(rule)
@@ -117,12 +128,10 @@ function parseCustomRule(rule: string): { direction: 'asc' | 'desc'; field: stri
   if (!m) return null
   return { field: m[1]!, direction: m[2] as 'asc' | 'desc' }
 }
-
-const { t } = useI18n()
 const meili = useMeiliClient()
 const index = meili.index(props.indexUid)
 const { loading, error, handle } = useFormSubmit({
-  confirm: { text: t('confirmations.submit') },
+  confirm: { text: 'Submit changes?' },
 })
 const processTask = useTask()
 const { createToast } = useToasts()
@@ -172,27 +181,27 @@ function handleReset() {
 
 const submit = async () => {
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.updateRankingRules.title'),
+    title: 'Updating Ranking Rules...',
   })
   await handle(async () => {
     toast.spawn()
     await processTask(() => index.updateRankingRules(self.rankingRules), {
       onSuccess: async () => {
-        toast.update({ ...TOAST_SUCCESS(t) })
+        toast.update({ ...TOAST_SUCCESS() })
         reset(self.rankingRules)
         syncDisplay()
       },
       onCanceled: () =>
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.canceledTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task was canceled.',
         }),
       onFailure: (task: Task) => {
         toast.update({
-          ...TOAST_FAILURE(t),
-          text: t('toasts.texts.failedTask'),
+          ...TOAST_FAILURE(),
+          text: 'Task failed.',
         })
         emit('error', task.error as TaskError)
       },
@@ -202,63 +211,34 @@ const submit = async () => {
 }
 
 const resetToInitialValue = async () => {
-  if (!(await confirm({ text: t('confirmations.reset') }))) {
+  if (!(await confirm({ text: 'Reset Ranking Rules to default order?' }))) {
     return
   }
   const toast = createToast({
-    ...TOAST_PLEASEWAIT(t),
+    ...TOAST_PLEASEWAIT(),
     immediate: false,
-    title: t('toasts.clearRankingRules.title'),
+    title: 'Resetting Ranking Rules...',
   })
   toast.spawn()
   await processTask(() => index.resetRankingRules(), {
     onSuccess: async () => {
-      toast.update({ ...TOAST_SUCCESS(t) })
+      toast.update({ ...TOAST_SUCCESS() })
       const freshRules = await index.getRankingRules()
       reset(freshRules)
       syncDisplay()
     },
     onCanceled: () =>
       toast.update({
-        ...TOAST_FAILURE(t),
-        text: t('toasts.texts.canceledTask'),
+        ...TOAST_FAILURE(),
+        text: 'Task was canceled.',
       }),
     onFailure: (task: Task) => {
       toast.update({
-        ...TOAST_FAILURE(t),
-        text: t('toasts.texts.failedTask'),
+        ...TOAST_FAILURE(),
+        text: 'Task failed.',
       })
       emit('error', task.error as TaskError)
     },
   })
 }
 </script>
-
-<i18n>
-en:
-  title: Ranking Rules
-  description: Rules applied in order to rank search results. Built-in rules cannot be removed. Drag-and-drop to reorder, and add custom rules based on document attributes.
-  toasts:
-    updateRankingRules:
-      title: Updating Ranking Rules...
-    clearRankingRules:
-      title: Resetting Ranking Rules...
-  confirmations:
-    submit: Submit changes?
-    reset: Reset Ranking Rules to default order?
-  descriptions:
-    words: Sorts results by decreasing number of matched query terms.
-    typo: Sorts results by increasing number of typos.
-    proximity: Sorts results by increasing distance between matched query terms.
-    attribute: Sorts results based on the attribute ranking order.
-    sort: Sorts results based on parameters decided at query time.
-    exactness: Sorts results based on the similarity of the matched words with the query words.
-    custom: Custom ranking rule — sorts results by the value of this attribute.
-  placeholders:
-    fieldName: "e.g. price or publication_year"
-  actions:
-    addRule: Add rule
-    removeRule: Remove rule
-  buttons:
-    reset: Reset to defaults
-</i18n>

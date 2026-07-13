@@ -17,8 +17,9 @@
     <Alert v-if="error" dismissable theme="danger" @close="error = null">
       {{ error }}
     </Alert>
-    <Table :items="tasks.results" :columns="['Date', 'Status', 'Duration']">
+    <Table :items="tasks.results" :columns="['Task UID', 'Date', 'Status', 'Duration']">
       <template #default="{ index }">
+        <td>{{ taskAt(index).uid }}</td>
         <td class="whitespace-nowrap">
           {{ formatDate(taskDate(taskAt(index))) }}
         </td>

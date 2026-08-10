@@ -171,6 +171,44 @@ test('updates only the chosen setting and honors a canceled confirmation', async
   await expectProtectedIndexesUnchanged()
 })
 
+test('swaps two indexes from the list and settings while preserving their names', async ({ page }) => {
+  const suffix = Date.now()
+  const source = `${TEST_PREFIX}swap-source-${suffix}`
+  const target = `${TEST_PREFIX}swap-target-${suffix}`
+  const sourceDocuments = [{ id: 1, title: 'Source content' }]
+  const targetDocuments = [
+    { id: 2, title: 'Target content' },
+    { id: 3, title: 'More target content' },
+  ]
+  await createIndex(source, sourceDocuments)
+  await createIndex(target, targetDocuments)
+
+  const documents = async (uid: string) =>
+    ((await (await meili.get(`/indexes/${uid}/documents?limit=100`)).json()) as { results: Array<unknown> }).results
+
+  await page.goto('/indexes')
+  const sourceRow = page.getByRole('row').filter({ hasText: source })
+  await sourceRow.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('menuitem').filter({ hasText: 'Swap with…' }).click()
+  await page.getByLabel('Index to swap with').selectOption(target)
+  await page.getByRole('button', { name: 'Swap indexes' }).click()
+
+  await expect.poll(() => documents(source)).toEqual(targetDocuments)
+  expect(await documents(target)).toEqual(sourceDocuments)
+  expect((await meili.get(`/indexes/${source}`)).ok()).toBeTruthy()
+  expect((await meili.get(`/indexes/${target}`)).ok()).toBeTruthy()
+
+  await page.goto(`/indexes/${source}/settings/general-settings`)
+  await page.getByRole('button', { name: 'Swap with another index' }).click()
+  await page.getByLabel('Index to swap with').selectOption(target)
+  await page.getByRole('button', { name: 'Swap indexes' }).click()
+
+  await expect(page).toHaveURL(new RegExp(`/indexes/${source}/documents$`), { timeout: 30_000 })
+  await expect.poll(() => documents(source)).toEqual(sourceDocuments)
+  expect(await documents(target)).toEqual(targetDocuments)
+  await expectProtectedIndexesUnchanged()
+})
+
 test('duplicates, renames, and deletes an index without altering its source', async ({ page }) => {
   test.setTimeout(120_000)
   const suffix = Date.now()

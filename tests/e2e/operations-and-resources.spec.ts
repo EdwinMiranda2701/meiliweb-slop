@@ -176,7 +176,9 @@ test.describe.serial('operational resources', () => {
     const webhooksBefore = await listWebhooks()
     const networkBefore = await getNetwork()
 
-    await page.goto('/dumps')
+    await page.goto('/backup/dumps')
+    await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Dumps' })).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: 'Create dump' }).click()
     await page.getByRole('button', { name: 'Confirm' }).click()
 
@@ -200,7 +202,9 @@ test.describe.serial('operational resources', () => {
     const webhooksBefore = await listWebhooks()
     const networkBefore = await getNetwork()
 
-    await page.goto('/snapshots')
+    await page.goto('/backup/snapshots')
+    await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Snapshots' })).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: 'Create snapshot' }).click()
     await page.getByRole('button', { name: 'Confirm' }).click()
 

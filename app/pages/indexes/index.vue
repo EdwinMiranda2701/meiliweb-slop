@@ -67,6 +67,16 @@
                   <span>Duplicate</span>
                 </button>
               </MenuItem>
+              <MenuItem v-slot="{ active }">
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-start gap-2 p-2"
+                  :class="{ 'bg-gray-50': active }"
+                  @click="swapIndex(item.uid)">
+                  <Icon name="heroicons:arrows-right-left" class="size-5 opacity-70" />
+                  <span>Swap with…</span>
+                </button>
+              </MenuItem>
             </ContextualMenu>
           </td>
         </template>
@@ -96,6 +106,7 @@
 <script setup lang="ts">
 import { tryOrThrow } from '~/utils'
 import { useDateFormatter, useIndexOperations, useMeiliClient, usePagination } from '~/composables'
+import { DismissedDialog } from '~/stores'
 import { RouterLink } from 'vue-router'
 import ServerStats from '~/components/settings/ServerStats.vue'
 import Table from '~/components/layout/tables/Table.vue'
@@ -145,7 +156,7 @@ whenever(
   { immediate: true },
 )
 
-const { duplicateIndex: doDuplicateIndex, renameIndex: doRenameIndex } = useIndexOperations()
+const { duplicateIndex: doDuplicateIndex, renameIndex: doRenameIndex, swapIndex: doSwapIndex } = useIndexOperations()
 const duplicateIndex = async (indexUid: string) => {
   const newIndexUid = await doDuplicateIndex(indexUid)
   await promiseTimeout(1000)
@@ -156,6 +167,14 @@ const renameIndex = async (indexUid: string) => {
   const newIndexUid = await doRenameIndex(indexUid)
   await promiseTimeout(1000)
   await navigateTo(`/indexes/${newIndexUid}/documents`)
+}
+const swapIndex = async (indexUid: string) => {
+  try {
+    await doSwapIndex(indexUid)
+    self.indexes = await fetchIndexes()
+  } catch (error) {
+    if (!(error instanceof DismissedDialog)) throw error
+  }
 }
 const { indexes } = toRefs(self)
 watch(offset, async (offset) => {

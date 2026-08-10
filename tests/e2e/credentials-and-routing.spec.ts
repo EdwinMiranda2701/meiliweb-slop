@@ -81,7 +81,18 @@ test.afterAll(async () => {
 })
 
 test('protected routes require valid credentials and login persists only a successful connection', async ({ page }) => {
-  for (const route of ['/indexes', '/keys', '/tasks', '/network', '/dumps', '/snapshots', '/webhooks']) {
+  for (const route of [
+    '/indexes',
+    '/keys',
+    '/tasks',
+    '/network',
+    '/backup',
+    '/backup/dumps',
+    '/backup/snapshots',
+    '/dumps',
+    '/snapshots',
+    '/webhooks',
+  ]) {
     await page.goto(route)
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('heading', { name: 'Connect to your Meilisearch Instance' })).toBeVisible()
@@ -118,11 +129,21 @@ test('legacy and fallback routes resolve to the explicit English-language pages'
   await expect(page).toHaveURL(/\/keys\/tenant-token\?source=legacy#rules$/)
   await expect(page.getByRole('heading', { name: 'Generate tenant token' })).toBeVisible()
 
+  await page.goto('/dumps?source=legacy#history')
+  await expect(page).toHaveURL(/\/backup\/dumps\?source=legacy#history$/)
+  await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Dumps' })).toHaveAttribute('aria-current', 'page')
+
+  await page.goto('/snapshots?source=legacy#history')
+  await expect(page).toHaveURL(/\/backup\/snapshots\?source=legacy#history$/)
+  await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Snapshots' })).toHaveAttribute('aria-current', 'page')
+
   await page.goto('/route-that-does-not-exist')
   await expect(page).toHaveURL(/\/indexes$/)
   await expect(page.getByRole('heading', { name: 'Indexes' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Global' })).toContainText(
-    'IndexesAccess KeysTasksNetworkDumpsSnapshotsWebhooksExperimental',
+    'IndexesAccess KeysTasksNetworkBackupWebhooksExperimental',
   )
 })
 

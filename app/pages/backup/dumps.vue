@@ -1,5 +1,5 @@
 <template>
-  <Layout :title="'Dumps'">
+  <Layout title="Backup">
     <template #title-actions>
       <DocumentationLink
         href="https://www.meilisearch.com/docs/learn/advanced/snapshots_vs_dumps#dumps"
@@ -14,43 +14,28 @@
       </Button>
     </template>
 
+    <PageTabs :items="tabs" />
+
     <Alert v-if="error" dismissable theme="danger" @close="error = null">
       {{ error }}
     </Alert>
 
-    <Table :items="tasks.results" :columns="['Dump Uid', 'Status', 'Date', 'Duration']">
-      <template #default="{ index }">
-        <td>{{ taskAt(index).details?.dumpUid }}</td>
-        <td>
-          <Badge :theme="'succeeded' === taskAt(index).status ? 'success' : 'danger'">
-            {{ taskAt(index).status }}
-          </Badge>
-        </td>
-        <td class="whitespace-nowrap">
-          {{ formatDate(taskDate(taskAt(index))) }}
-        </td>
-        <td class="text-right">
-          <template v-if="taskAt(index).duration">
-            {{ formatDuration(taskAt(index).duration!) }}
-          </template>
-        </td>
-      </template>
-    </Table>
+    <BackupTasksTable :tasks="tasks" uid-label="Dump UID" uid-source="dump" empty-text="No dumps yet." />
   </Layout>
 </template>
 
 <script setup lang="ts">
-import { TOAST_FAILURE, TOAST_PLEASEWAIT, TOAST_SUCCESS } from '~/stores/toasts'
-import { useFormSubmit, useTask } from '~/composables'
+import BackupTasksTable from '~/components/backup/BackupTasksTable.vue'
 import Alert from '~/components/layout/Alert.vue'
-import Table from '~/components/layout/tables/Table.vue'
-import Badge from '~/components/layout/Badge.vue'
 import DocumentationLink from '~/components/layout/DocumentationLink.vue'
+import PageTabs, { type PageTab } from '~/components/layout/PageTabs.vue'
 import Button from '~/components/layout/forms/Button.vue'
-import type { Task } from 'meilisearch'
+import { useFormSubmit, useMeiliClient, useTask } from '~/composables'
+import { TOAST_FAILURE, TOAST_PLEASEWAIT, TOAST_SUCCESS, useToasts } from '~/stores'
+import { tryOrThrow } from '~/utils'
+
 const meili = useMeiliClient()
 const fetchTasks = () => tryOrThrow(() => meili.tasks.getTasks({ types: ['dumpCreation'] }))
-const { formatDate, formatDuration } = useDateFormatter()
 const { createToast } = useToasts()
 const processTask = useTask()
 const { loading, error, handle } = useFormSubmit({
@@ -59,15 +44,12 @@ const { loading, error, handle } = useFormSubmit({
     text: 'Dump tasks take priority over all other tasks in the queue. This means that a newly created dump task will be processed as soon as the current task is finished.',
   },
 })
-const self = reactive({
-  tasks: await fetchTasks(),
-})
-const taskAt = (index: number) => self.tasks.results[index]!
-const taskDate = (task: Task) => {
-  if (['enqueued', 'canceled'].includes(task.status)) return task.enqueuedAt
-  if ('processing' === task.status) return task.startedAt ?? null
-  return task.finishedAt ?? null
-}
+const tabs: PageTab[] = [
+  { label: 'Dumps', to: '/backup/dumps' },
+  { label: 'Snapshots', to: '/backup/snapshots' },
+]
+const self = reactive({ tasks: await fetchTasks() })
+
 const createDump = async () => {
   const toast = createToast({
     ...TOAST_PLEASEWAIT(),
@@ -82,22 +64,12 @@ const createDump = async () => {
         toast.update({ ...TOAST_SUCCESS() })
         self.tasks = await fetchTasks()
       },
-      onCanceled: () =>
-        toast.update({
-          ...TOAST_FAILURE(),
-          text: 'Task was canceled.',
-        }),
-      onFailure: () =>
-        toast.update({
-          ...TOAST_FAILURE(),
-          text: 'Task failed.',
-        }),
+      onCanceled: () => toast.update({ ...TOAST_FAILURE(), text: 'Task was canceled.' }),
+      onFailure: () => toast.update({ ...TOAST_FAILURE(), text: 'Task failed.' }),
     })
   })
 }
 
-useHead({
-  title: 'Dumps',
-})
+useHead({ title: 'Dumps' })
 const { tasks } = toRefs(self)
 </script>

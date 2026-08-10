@@ -182,14 +182,27 @@ const routes: RouteRecordRaw[] = [
     component: () => import('~/pages/network/index.vue'),
   },
   {
+    path: '/backup',
+    name: 'backup',
+    redirect: { name: 'backup-dumps' },
+  },
+  {
+    path: '/backup/dumps',
+    name: 'backup-dumps',
+    component: () => import('~/pages/backup/dumps.vue'),
+  },
+  {
+    path: '/backup/snapshots',
+    name: 'backup-snapshots',
+    component: () => import('~/pages/backup/snapshots.vue'),
+  },
+  {
     path: '/dumps',
-    name: 'dumps',
-    component: () => import('~/pages/dumps/index.vue'),
+    redirect: (to) => ({ name: 'backup-dumps', query: to.query, hash: to.hash }),
   },
   {
     path: '/snapshots',
-    name: 'snapshots',
-    component: () => import('~/pages/snapshots/index.vue'),
+    redirect: (to) => ({ name: 'backup-snapshots', query: to.query, hash: to.hash }),
   },
   {
     path: '/webhooks',

@@ -115,8 +115,7 @@ const navigation = reactive([
   { name: 'Access Keys', href: '/keys', current: computed(() => String(route.name ?? '').startsWith('keys')) },
   { name: 'Tasks', href: '/tasks', current: computed(() => String(route.name ?? '').startsWith('tasks')) },
   { name: 'Network', href: '/network', current: computed(() => String(route.name ?? '').startsWith('network')) },
-  { name: 'Dumps', href: '/dumps', current: computed(() => String(route.name ?? '').startsWith('dumps')) },
-  { name: 'Snapshots', href: '/snapshots', current: computed(() => String(route.name ?? '').startsWith('snapshots')) },
+  { name: 'Backup', href: '/backup/dumps', current: computed(() => String(route.name ?? '').startsWith('backup')) },
   { name: 'Webhooks', href: '/webhooks', current: computed(() => String(route.name ?? '').startsWith('webhooks')) },
   {
     name: 'Experimental',

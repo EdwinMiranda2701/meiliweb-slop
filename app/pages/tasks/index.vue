@@ -14,8 +14,9 @@
       </div>
       <span v-else>{{ value }}</span>
     </DefineTreeRendering>
-    <Table :items="tasks.results" :columns="['Type', 'Status', 'Index', 'Details', 'Date', 'Duration', '']">
+    <Table :items="tasks.results" :columns="['UID', 'Type', 'Status', 'Index', 'Details', 'Date', 'Duration', '']">
       <template #default="{ index }">
+        <td class="font-mono">{{ taskAt(index).uid }}</td>
         <td class="whitespace-nowrap">
           {{ stringifyTaskType(taskAt(index).type) }}
         </td>
@@ -103,6 +104,7 @@ const stringifyTaskType = (type: string) =>
     ['indexUpdate', 'Index update'],
     ['indexDeletion', 'Index deletion'],
     ['indexSwap', 'Index swap'],
+    ['indexCompaction', 'Index compaction'],
     ['documentAdditionOrUpdate', 'Document addition/update'],
     ['documentDeletion', 'Document deletion'],
     ['settingsUpdate', 'Settings update'],

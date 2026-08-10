@@ -81,6 +81,12 @@ const routes: RouteRecordRaw[] = [
         props: true,
       },
       {
+        path: 'fields',
+        name: 'indexes-indexUid-settings-fields',
+        component: () => import('~/pages/indexes/[indexUid]/settings/fields.vue'),
+        props: true,
+      },
+      {
         path: 'ranking-rules',
         name: 'indexes-indexUid-settings-ranking-rules',
         component: () => import('~/pages/indexes/[indexUid]/settings/ranking-rules.vue'),

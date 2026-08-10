@@ -66,6 +66,7 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     SearchCutoffEditor: typeof import('./components/settings/SearchCutoffEditor.vue')['default']
     SearchInput: typeof import('./components/layout/forms/SearchInput.vue')['default']
+    SearchResultDiagnostics: typeof import('./components/documents/SearchResultDiagnostics.vue')['default']
     Select: typeof import('./components/layout/forms/Select.vue')['default']
     ServerStats: typeof import('./components/settings/ServerStats.vue')['default']
     ShardEditorModal: typeof import('./components/network/ShardEditorModal.vue')['default']

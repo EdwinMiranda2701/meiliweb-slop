@@ -157,6 +157,7 @@ const permissionLabels: Record<string, string> = {
   tasks: 'Tasks',
   keys: 'Keys',
   settings: 'Settings',
+  fields: 'Metadata',
   version: 'System',
   stats: 'System',
   dumps: 'System',

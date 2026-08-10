@@ -35,6 +35,16 @@
 
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Danger Zone</h3>
 
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <h4 class="font-semibold text-amber-950">Index compaction</h4>
+      <p class="mt-1 text-sm text-amber-900">
+        Compaction reorganizes index storage and reclaims unused space. Search remains available, but new indexing
+        writes queue until compaction completes. Temporary free disk approximately equal to the index size may be
+        required. Documents and settings are preserved.
+      </p>
+      <Button class="mt-3" type="button" :disabled="compacting" @click="compactIndex">Compact index</Button>
+    </div>
+
     <div class="flex items-center gap-2">
       <form @submit.prevent="dropIndex()">
         <Button type="submit" icon-on-right theme="primary" icon="oi:delete">Delete index</Button>
@@ -91,6 +101,64 @@ const { createToast } = useToasts()
 const self = reactive({
   error: null as Error | null,
 })
+const compacting = ref(false)
+type IndexCompactionWireResponse = { taskUid: number; type: 'indexCompaction'; [key: string]: unknown }
+const errorStatus = (value: unknown) => {
+  const candidate = value as { status?: number; response?: { status?: number }; cause?: { status?: number } }
+  return candidate?.status ?? candidate?.response?.status ?? candidate?.cause?.status
+}
+
+const compactIndex = async () => {
+  const accepted = await useConfirmationDialog().confirm({
+    title: formatMessage('Compact `{index}`?', { index: index.uid }),
+    text: 'Search will remain available, but indexing writes will queue until compaction completes.',
+    requiredText: index.uid,
+    acceptButtonText: 'Compact index',
+  })
+  if (!accepted) return
+  compacting.value = true
+  self.error = null
+  const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Compacting index…' })
+  try {
+    await processTask<IndexCompactionWireResponse>(
+      () =>
+        meili.httpRequest.post<IndexCompactionWireResponse>({
+          path: `/indexes/${encodeURIComponent(index.uid)}/compact`,
+        }),
+      {
+        onSuccess: () => toast.update({ ...TOAST_SUCCESS(), title: 'Index compacted' }),
+        onCanceled: () => toast.update({ ...TOAST_FAILURE(), text: 'Compaction was canceled.' }),
+        onFailure: (task) => {
+          toast.update({ ...TOAST_FAILURE(), text: 'Compaction failed.' })
+          self.error = task.error as TaskError
+        },
+        onTimeout: (_error, enqueuedTask) =>
+          toast.update({
+            ...TOAST_FAILURE(),
+            text: formatMessage('Compaction task {taskUid} did not finish before the monitoring timeout.', {
+              taskUid: enqueuedTask.taskUid,
+            }),
+          }),
+        onMonitorError: (error, enqueuedTask) =>
+          toast.update({
+            ...TOAST_FAILURE(),
+            text: [401, 403].includes(errorStatus(error) ?? 0)
+              ? formatMessage('Compaction was enqueued as task {taskUid}, but this key cannot monitor it.', {
+                  taskUid: enqueuedTask.taskUid,
+                })
+              : formatMessage('Compaction was enqueued as task {taskUid}, but monitoring failed.', {
+                  taskUid: enqueuedTask.taskUid,
+                }),
+          }),
+      },
+    )
+  } catch (error) {
+    toast.update({ ...TOAST_FAILURE(), text: error instanceof Error ? error.message : String(error) })
+    self.error = error instanceof Error ? error : new Error(String(error))
+  } finally {
+    compacting.value = false
+  }
+}
 
 const dropIndex = async () => {
   const toast = createToast({

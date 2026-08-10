@@ -122,6 +122,13 @@
               </dd>
             </template>
           </dl>
+          <p class="text-xs text-gray-500">
+            Fields settings navigation also requires
+            <code>indexes.get</code>
+            . Monitoring an index compaction task also requires
+            <code>tasks.get</code>
+            .
+          </p>
         </div>
       </section>
 
@@ -231,7 +238,15 @@ const expiresAtInput = computed({
   },
 })
 const DOCUMENT_ACTIONS = ['documents.get', 'documents.add', 'documents.delete']
-const INDEX_ACTIONS = ['indexes.get', 'indexes.create', 'indexes.update', 'indexes.delete', 'indexes.swap']
+const INDEX_ACTIONS = [
+  'indexes.get',
+  'indexes.create',
+  'indexes.update',
+  'indexes.delete',
+  'indexes.swap',
+  'indexes.compact',
+]
+const METADATA_ACTIONS = ['fields.post']
 const TASK_ACTIONS = ['tasks.get', 'tasks.cancel', 'tasks.delete']
 const KEY_ACTIONS = ['keys.get', 'keys.create', 'keys.update', 'keys.delete']
 const SETTINGS_ACTIONS = ['settings.get', 'settings.update']
@@ -243,6 +258,7 @@ const ACTION_GROUP_LABELS: Record<string, string> = {
   tasks: 'Tasks',
   keys: 'Keys',
   settings: 'Settings',
+  metadata: 'Metadata',
   misc: 'Misc.',
 }
 const KEY_ACTION_COPY: Record<string, { label: string; description: string }> = {
@@ -273,6 +289,8 @@ const KEY_ACTION_COPY: Record<string, { label: string; description: string }> = 
     label: 'SWAP',
     description: 'Provides access to the swap indexes endpoint. Non-authorized indexes will not be swapped.',
   },
+  'indexes.compact': { label: 'COMPACT', description: 'Provides access to compacting an index.' },
+  'fields.post': { label: 'FIELDS', description: 'Provides read-only access to field metadata queries.' },
   'tasks.get': {
     label: 'GET',
     description:
@@ -322,6 +340,7 @@ const ACTION_GROUPS = [
   { label: 'tasks', actions: TASK_ACTIONS },
   { label: 'keys', actions: KEY_ACTIONS },
   { label: 'settings', actions: SETTINGS_ACTIONS },
+  { label: 'metadata', actions: METADATA_ACTIONS },
   { label: 'misc', actions: MISC_ACTIONS },
 ]
 const PERMISSION_PRESETS = ['search', 'documents', 'admin'] as const

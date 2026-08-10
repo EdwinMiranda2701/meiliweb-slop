@@ -11,8 +11,12 @@
             <span class="line-clamp-1 text-gray-700">{{ name }}</span>
           </h2>
         </header>
+        <SearchResultDiagnostics
+          class="mb-3"
+          :score="document._rankingScore"
+          :details="document._rankingScoreDetails" />
         <dl class="space-y-2 @xl:space-y-0">
-          <div class="@xl:table-row">
+          <div v-if="primaryKey && Object.hasOwn(document, primaryKey)" class="@xl:table-row">
             <dt
               class="text-sm font-medium text-gray-800 uppercase @xl:table-cell @xl:p-1"
               :title="primaryKey as string">
@@ -51,6 +55,8 @@
 import ValueRenderer from './ValueRenderer.vue'
 import { useFields } from '~/composables'
 import { looksLikeAPictureUrl } from '~/utils'
+import { contentKeys } from '~/utils'
+import SearchResultDiagnostics from './SearchResultDiagnostics.vue'
 
 type Props = {
   indexUid: string
@@ -60,9 +66,13 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const picture = computed(() => Object.values(props.document).find(looksLikeAPictureUrl) as string | null)
+const documentContent = computed(() =>
+  Object.fromEntries(contentKeys(props.document).map((key) => [key, props.document[key]])),
+)
+const picture = computed(() => Object.values(documentContent.value).find(looksLikeAPictureUrl) as string | null)
 
-const { fieldsWithoutPrimaryKey, nameField } = useFields(props.primaryKey, Object.keys(props.document))
+const documentFields = computed(() => contentKeys(props.document))
+const { fieldsWithoutPrimaryKey, nameField } = useFields(props.primaryKey, documentFields)
 const self: any = reactive({
   nameField,
   name: computed(() => props.document[self.nameField]),

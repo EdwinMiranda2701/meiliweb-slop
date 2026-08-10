@@ -1,5 +1,88 @@
 <template>
   <div class="divide-y divide-gray-200">
+    <section class="space-y-4 px-4 pb-6 sm:px-6">
+      <h3 class="text-md font-medium">Search mode</h3>
+      <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Search mode">
+        <label
+          v-for="mode of searchModes"
+          :key="mode.value"
+          class="cursor-pointer rounded-lg border p-2 text-center text-sm"
+          :class="searchMode === mode.value ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-gray-200'">
+          <input
+            v-model="searchMode"
+            type="radio"
+            class="sr-only"
+            :value="mode.value"
+            :disabled="mode.value !== 'keyword' && compatibleEmbedders.length === 0" />
+          {{ mode.label }}
+        </label>
+      </div>
+      <template v-if="compatibleEmbedders.length > 0">
+        <Label for="search-embedder">Configured embedder</Label>
+        <Select id="search-embedder" v-model="searchEmbedder" class="w-full" :disabled="searchMode === 'keyword'">
+          <option v-for="embedder of compatibleEmbedders" :key="embedder" :value="embedder">{{ embedder }}</option>
+        </Select>
+        <div v-if="searchMode === 'hybrid'" class="space-y-3">
+          <div class="flex justify-between text-sm">
+            <Label for="semantic-ratio">Semantic ratio</Label>
+            <output>{{ semanticRatio.toFixed(2) }}</output>
+          </div>
+          <input
+            id="semantic-ratio"
+            v-model.number="semanticRatio"
+            class="accent-primary-600 w-full"
+            type="range"
+            min="0.01"
+            max="0.99"
+            step="0.01" />
+        </div>
+      </template>
+      <p v-else-if="embedderInspectionPending" class="text-sm text-gray-500">Inspecting configured embedders…</p>
+      <Alert v-else-if="embedderInspectionFailed" theme="warning" title="Embedder settings unavailable">
+        This key cannot inspect embedder settings, or this server does not support them. Keyword search remains
+        available.
+      </Alert>
+      <p v-else class="text-sm text-gray-600">
+        No text-capable embedders are configured.
+        <RouterLink :to="`/indexes/${indexUid}/settings/embedders`" class="text-primary-600">
+          Configure embedders
+        </RouterLink>
+        .
+      </p>
+    </section>
+
+    <section class="space-y-4 px-4 py-6 sm:px-6">
+      <h3 class="text-md font-medium">Advanced search</h3>
+      <div class="space-y-1">
+        <Label for="matching-strategy">Matching strategy</Label>
+        <Select id="matching-strategy" v-model="matchingStrategy" class="w-full">
+          <option value="last">Last</option>
+          <option value="all">All</option>
+          <option value="frequency">Frequency</option>
+        </Select>
+      </div>
+      <div class="space-y-1">
+        <MultiCombobox
+          v-model="attributesToSearchOn"
+          label="Attributes to search"
+          :items="searchableAttributes"
+          :input-attrs="{ placeholder: attributesToSearchOn.length ? '' : 'Server default' }" />
+      </div>
+      <div class="space-y-1">
+        <MultiCombobox
+          v-model="attributesToRetrieve"
+          label="Attributes to retrieve"
+          :items="displayedAttributes"
+          :input-attrs="{ placeholder: attributesToRetrieve.length ? '' : 'Server default' }" />
+      </div>
+      <p v-if="schemaInspectionFailed" class="text-sm text-amber-700">
+        Some attribute settings could not be inspected. Available controls use only settings this key can read.
+      </p>
+      <Toggle v-model="showRankingScore" label="Show ranking score" />
+      <Toggle v-model="showRankingScoreDetails" label="Show ranking-score details" />
+      <Toggle v-model="showPerformanceDetails" label="Show performance details" />
+    </section>
+
     <section class="space-y-2 px-4 pb-6 sm:px-6">
       <h3 class="text-md font-medium">Sort documents</h3>
       <UniqueId v-if="sortableAttributes.length > 0" v-slot="{ id }">
@@ -69,27 +152,48 @@
 </template>
 
 <script setup lang="ts">
-import { useMeiliClient } from '~/composables'
 import MultiCombobox from '~/components/layout/forms/MultiCombobox.vue'
 import StringFacet from '~/components/documents/StringFacet.vue'
 import type { AppliedFilters } from '~/utils/applied-filters'
-import { type FacetDistribution, type FacetStats, Meilisearch } from 'meilisearch'
+import { type FacetDistribution, type FacetStats, type Meilisearch } from 'meilisearch'
 import RangeFacet from '~/components/documents/RangeFacet.vue'
 import Select from '~/components/layout/forms/Select.vue'
 import Label from '~/components/layout/forms/Label.vue'
 import humanizeString from 'humanize-string'
+import Toggle from '~/components/layout/forms/Toggle.vue'
+import Alert from '~/components/layout/Alert.vue'
+import type { MatchingStrategy, SearchMode } from '~/composables'
 
 type Props = {
   client: Meilisearch
   indexUid: string
   sortableAttributes: string[]
   filterableAttributes: string[]
+  searchableAttributes: string[]
+  displayedAttributes: string[]
+  compatibleEmbedders: string[]
+  embedderInspectionFailed: boolean
+  embedderInspectionPending: boolean
+  schemaInspectionFailed: boolean
 }
 const props = defineProps<Props>()
-const meili = useMeiliClient()
 const appliedSort = defineModel<string[]>('appliedSort')
 const appliedFilters = defineModel<AppliedFilters>('appliedFilters') as unknown as AppliedFilters
 const facets = defineModel<string[]>('facets')
+const searchMode = defineModel<SearchMode>('searchMode', { required: true })
+const searchEmbedder = defineModel<string | null>('searchEmbedder', { required: true })
+const semanticRatio = defineModel<number>('semanticRatio', { required: true })
+const matchingStrategy = defineModel<MatchingStrategy>('matchingStrategy', { required: true })
+const attributesToSearchOn = defineModel<string[]>('attributesToSearchOn', { required: true })
+const attributesToRetrieve = defineModel<string[]>('attributesToRetrieve', { required: true })
+const showRankingScore = defineModel<boolean>('showRankingScore', { required: true })
+const showRankingScoreDetails = defineModel<boolean>('showRankingScoreDetails', { required: true })
+const showPerformanceDetails = defineModel<boolean>('showPerformanceDetails', { required: true })
+const searchModes: Array<{ value: SearchMode; label: string }> = [
+  { value: 'keyword', label: 'Keyword' },
+  { value: 'semantic', label: 'Semantic' },
+  { value: 'hybrid', label: 'Hybrid' },
+]
 const FACET_TYPE_STRING = Symbol()
 const FACET_TYPE_RANGE = Symbol()
 const FACET_TYPE_GEO = Symbol()
@@ -99,6 +203,8 @@ const self = reactive({
   facetsTypeMap: new Map(),
   facetStats: {} as FacetStats,
 })
+let facetGeneration = 0
+let facetAbortController: AbortController | null = null
 
 const isProbablyRangeFacet = (
   attribute: string,
@@ -121,39 +227,51 @@ const isProbablyRangeFacet = (
 }
 
 const hydrateFacetsTypes = async (facets: string[]) => {
+  const generation = ++facetGeneration
+  facetAbortController?.abort()
+  facetAbortController = new AbortController()
   if (!facets?.length) {
     self.facetsTypeMap.clear()
     self.facetStats = {}
     return
   }
 
-  const search = await meili.index(props.indexUid).search(
-    null,
-    reactive({
-      limit: 0,
-      facets,
-    }),
-  )
-  const facetDistribution = (search.facetDistribution ?? {}) as FacetDistribution
-  const facetStats = (search.facetStats ?? {}) as FacetStats
-  const stringFacets = Object.keys(facetDistribution)
-  const numericFacets = Object.keys(facetStats)
+  try {
+    const search = await props.client.index(props.indexUid).search(
+      null,
+      {
+        limit: 0,
+        facets,
+      },
+      { signal: facetAbortController.signal },
+    )
+    if (generation !== facetGeneration) return
+    const facetDistribution = (search.facetDistribution ?? {}) as FacetDistribution
+    const facetStats = (search.facetStats ?? {}) as FacetStats
+    const stringFacets = Object.keys(facetDistribution)
+    const numericFacets = Object.keys(facetStats)
 
-  self.facetsTypeMap.clear()
-  for (const attribute of facets) {
-    if ('_geo' === attribute) {
-      self.facetsTypeMap.set(attribute, FACET_TYPE_GEO)
-    } else if (isProbablyRangeFacet(attribute, numericFacets, stringFacets, facetDistribution, facetStats)) {
-      self.facetsTypeMap.set(attribute, FACET_TYPE_RANGE)
-    } else if (stringFacets.includes(attribute)) {
-      self.facetsTypeMap.set(attribute, FACET_TYPE_STRING)
+    self.facetsTypeMap.clear()
+    for (const attribute of facets) {
+      if ('_geo' === attribute) {
+        self.facetsTypeMap.set(attribute, FACET_TYPE_GEO)
+      } else if (isProbablyRangeFacet(attribute, numericFacets, stringFacets, facetDistribution, facetStats)) {
+        self.facetsTypeMap.set(attribute, FACET_TYPE_RANGE)
+      } else if (stringFacets.includes(attribute)) {
+        self.facetsTypeMap.set(attribute, FACET_TYPE_STRING)
+      }
     }
-  }
 
-  self.facetStats = facetStats
+    self.facetStats = facetStats
+  } catch (error) {
+    if (generation !== facetGeneration || (error instanceof DOMException && 'AbortError' === error.name)) return
+    self.facetsTypeMap.clear()
+    self.facetStats = {}
+  }
 }
 
-watch(facets as unknown as string[], hydrateFacetsTypes)
+watch([facets as unknown as string[], () => props.client], ([nextFacets]) => hydrateFacetsTypes(nextFacets as string[]))
 const { facetsTypeMap, facetStats } = toRefs(self)
 await hydrateFacetsTypes(self.facets as unknown as string[])
+onBeforeUnmount(() => facetAbortController?.abort())
 </script>

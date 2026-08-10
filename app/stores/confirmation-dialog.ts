@@ -9,6 +9,7 @@ export type ConfirmationDialogOptions = {
   denyButtonText?: string
   acceptButtonText?: string
   throw?: boolean
+  requiredText?: string
 }
 
 export type ConfirmationDialog = ConfirmationDialogOptions & {

@@ -71,6 +71,11 @@ const navigation: Array<NavigationItem> = reactive([
     text: 'Displayed Attributes',
   },
   {
+    href: `/indexes/${index.uid}/settings/fields`,
+    current: computed(() => 'indexes-indexUid-settings-fields' === route.name),
+    text: 'Fields',
+  },
+  {
     href: `/indexes/${index.uid}/settings/ranking-rules`,
     current: computed(() => 'indexes-indexUid-settings-ranking-rules' === route.name),
     text: 'Ranking Rules',

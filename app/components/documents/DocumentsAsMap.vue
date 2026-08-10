@@ -2,12 +2,12 @@
   <main class="grid h-full grid-cols-12 overflow-hidden">
     <div class="col-span-4 h-full space-y-6 overflow-auto px-4 pb-4 xl:col-span-3">
       <DocumentCard
-        v-for="document of documents"
+        v-for="(document, rowIndex) of documents"
         :indexUid="indexUid"
         :document
         :primary-key="primaryKey"
-        :key="document[primaryKey]"
-        :id="`document-${document[primaryKey]}`"
+        :key="document[primaryKey] ?? `${requestGeneration}-${rowIndex}`"
+        :id="documentId(document, rowIndex)"
         class="w-full" />
     </div>
     <MapContainer
@@ -18,12 +18,14 @@
       @zoomend="onZoomEnd">
       <OpenStreetMap>
         <ScaleControl />
-        <template v-for="document of documents">
+        <template
+          v-for="(document, rowIndex) of documents"
+          :key="document[primaryKey] ?? `${requestGeneration}-${rowIndex}`">
           <Marker
             v-if="Object.keys(document).includes('_geo')"
             :position="document._geo"
             :icon
-            @click="scrollToDocument(document)">
+            @click="scrollToDocument(document, rowIndex)">
             <Popup>{{ document[nameField] }}</Popup>
           </Marker>
         </template>
@@ -45,6 +47,8 @@ type Props = {
   fields: Array<string>
   appliedFilters: AppliedFilters
   canFilterGeoDocuments: boolean
+  requestGeneration: number
+  showScore?: boolean
 }
 
 type ZoomEndEvent = {
@@ -61,10 +65,12 @@ type ZoomEndEvent = {
 }
 
 const props = defineProps<Props>()
-const { nameField } = useFields(props.primaryKey, props.fields)
+const { nameField } = useFields(toRef(props, 'primaryKey'), toRef(props, 'fields'))
 const center = ref([0, 0])
-const scrollToDocument = (doc: any) => {
-  document.getElementById(`document-${doc[props.primaryKey]}`)?.scrollIntoView({ behavior: 'smooth' })
+const documentId = (doc: any, rowIndex: number) =>
+  `document-${doc[props.primaryKey] ?? `${props.requestGeneration}-${rowIndex}`}`
+const scrollToDocument = (doc: any, rowIndex: number) => {
+  document.getElementById(documentId(doc, rowIndex))?.scrollIntoView({ behavior: 'smooth' })
 }
 const onZoomEnd = ({ bounds }: ZoomEndEvent) => {
   if (!props.canFilterGeoDocuments) {

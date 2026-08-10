@@ -48,13 +48,25 @@
                   <p class="mt-2 block text-sm text-gray-500 empty:hidden">
                     {{ text }}
                   </p>
+                  <div v-if="requiredText" class="mt-4">
+                    <label for="confirmation-text" class="block text-sm font-medium text-gray-700">
+                      Type
+                      <strong>{{ requiredText }}</strong>
+                      to confirm
+                    </label>
+                    <input
+                      id="confirmation-text"
+                      v-model="confirmationText"
+                      autocomplete="off"
+                      class="form-input mt-1 w-full" />
+                  </div>
                 </div>
               </div>
               <div class="mt-5 flex-row-reverse justify-end gap-2 sm:mt-4 sm:flex sm:flex-row">
                 <Button type="reset">
                   {{ denyButtonText ?? 'Cancel' }}
                 </Button>
-                <Button v-focus type="submit">
+                <Button v-focus type="submit" :disabled="!!requiredText && confirmationText !== requiredText">
                   {{ acceptButtonText ?? 'Confirm' }}
                 </Button>
               </div>
@@ -82,8 +94,10 @@ const props = defineProps<{
   denyButtonText?: string
   acceptButtonText?: string
   resolve: (value: boolean) => void
+  requiredText?: string
 }>()
 const { clear } = useConfirmationDialog()
+const confirmationText = ref('')
 const settle = async (accepted: boolean) => {
   props.resolve(accepted)
   self.open = false

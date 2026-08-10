@@ -15,6 +15,7 @@ declare global {
   const PRETTY_DATE: typeof import('./composables/useDateFormatter').PRETTY_DATE
   const PRETTY_DATE_SHORT: typeof import('./composables/useDateFormatter').PRETTY_DATE_SHORT
   const PromisifiedFileReader: typeof import('./utils/promisified-file-reader').PromisifiedFileReader
+  const SEARCH_RESULT_METADATA: typeof import('./utils/search').SEARCH_RESULT_METADATA
   const StringFilterStatus: typeof import('./utils/applied-filters').StringFilterStatus
   const TOAST_DEFAULT_TTL: typeof import('./stores/toasts').TOAST_DEFAULT_TTL
   const TOAST_FAILURE: typeof import('./stores/toasts').TOAST_FAILURE
@@ -33,6 +34,7 @@ declare global {
   const computedEager: typeof import('@vueuse/core').computedEager
   const computedInject: typeof import('@vueuse/core').computedInject
   const computedWithControl: typeof import('@vueuse/core').computedWithControl
+  const contentKeys: typeof import('./utils/search').contentKeys
   const controlledComputed: typeof import('@vueuse/core').controlledComputed
   const controlledRef: typeof import('@vueuse/core').controlledRef
   const createApp: typeof import('vue').createApp
@@ -81,7 +83,9 @@ declare global {
   const isReadonly: typeof import('vue').isReadonly
   const isRedactedHeaderValue: typeof import('./composables/useWebhooks').isRedactedHeaderValue
   const isRef: typeof import('vue').isRef
+  const isSearchResultMetadata: typeof import('./utils/search').isSearchResultMetadata
   const isShallow: typeof import('vue').isShallow
+  const isTextSearchCapableEmbedder: typeof import('./utils/search').isTextSearchCapableEmbedder
   const looksLikeAPictureUrl: typeof import('./utils/looks-like-a-picture-url').looksLikeAPictureUrl
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const mapActions: typeof import('pinia').mapActions
@@ -375,7 +379,10 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
-  export type { TaskError, TaskError } from './composables/useTask'
+  export type { ViewMode, UpdateMode, SearchMode, MatchingStrategy, IndexSearchFields } from './composables/useIndexLocalSettings'
+  import('./composables/useIndexLocalSettings')
+  // @ts-ignore
+  export type { TaskError, EnqueuedTaskLike, TaskError } from './composables/useTask'
   import('./composables/useTask')
   // @ts-ignore
   export type { Webhook } from './composables/useWebhooks'
@@ -429,6 +436,7 @@ declare module 'vue' {
     readonly PRETTY_DATE: UnwrapRef<typeof import('./composables/useDateFormatter')['PRETTY_DATE']>
     readonly PRETTY_DATE_SHORT: UnwrapRef<typeof import('./composables/useDateFormatter')['PRETTY_DATE_SHORT']>
     readonly PromisifiedFileReader: UnwrapRef<typeof import('./utils/promisified-file-reader')['PromisifiedFileReader']>
+    readonly SEARCH_RESULT_METADATA: UnwrapRef<typeof import('./utils/search')['SEARCH_RESULT_METADATA']>
     readonly StringFilterStatus: UnwrapRef<typeof import('./utils/applied-filters')['StringFilterStatus']>
     readonly TOAST_DEFAULT_TTL: UnwrapRef<typeof import('./stores/toasts')['TOAST_DEFAULT_TTL']>
     readonly TOAST_FAILURE: UnwrapRef<typeof import('./stores/toasts')['TOAST_FAILURE']>
@@ -447,6 +455,7 @@ declare module 'vue' {
     readonly computedEager: UnwrapRef<typeof import('@vueuse/core')['computedEager']>
     readonly computedInject: UnwrapRef<typeof import('@vueuse/core')['computedInject']>
     readonly computedWithControl: UnwrapRef<typeof import('@vueuse/core')['computedWithControl']>
+    readonly contentKeys: UnwrapRef<typeof import('./utils/search')['contentKeys']>
     readonly controlledComputed: UnwrapRef<typeof import('@vueuse/core')['controlledComputed']>
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
@@ -495,7 +504,9 @@ declare module 'vue' {
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRedactedHeaderValue: UnwrapRef<typeof import('./composables/useWebhooks')['isRedactedHeaderValue']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
+    readonly isSearchResultMetadata: UnwrapRef<typeof import('./utils/search')['isSearchResultMetadata']>
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
+    readonly isTextSearchCapableEmbedder: UnwrapRef<typeof import('./utils/search')['isTextSearchCapableEmbedder']>
     readonly looksLikeAPictureUrl: UnwrapRef<typeof import('./utils/looks-like-a-picture-url')['looksLikeAPictureUrl']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
     readonly mapActions: UnwrapRef<typeof import('pinia')['mapActions']>

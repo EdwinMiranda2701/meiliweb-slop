@@ -9,6 +9,13 @@
       <dt>Processing time:</dt>
       <dd>{{ processingTimeMs }}ms</dd>
     </dl>
+    <details v-if="performanceDetails" class="max-w-xs">
+      <summary class="text-primary-700 cursor-pointer">Performance details</summary>
+      <pre
+        class="absolute right-4 bottom-12 z-10 max-h-80 max-w-xl overflow-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl"
+        >{{ structuredPerformanceDetails }}</pre
+      >
+    </details>
     <UniqueId as="div" v-slot="{ id }" class="inline-flex items-center gap-1">
       <select :id="id" v-model="itemsPerPage">
         <option :value="1">1</option>
@@ -44,6 +51,7 @@
 <script setup lang="ts">
 import { usePagination } from '~/composables'
 import type { Ref } from 'vue'
+import { stringify } from 'yaml'
 
 type Props = {
   nbTotalItems: number
@@ -52,9 +60,11 @@ type Props = {
   lastPage: number
   previousPage: number
   nextPage: number
+  performanceDetails?: Record<string, unknown>
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+const structuredPerformanceDetails = computed(() => stringify(props.performanceDetails))
 const offset = defineModel('offset')
 const itemsPerPage = defineModel('itemsPerPage') as unknown as Ref<number>
 const { getPageOffset } = usePagination(itemsPerPage)

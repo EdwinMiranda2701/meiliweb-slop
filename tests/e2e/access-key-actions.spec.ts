@@ -10,10 +10,11 @@ const TEST_KEY_PREFIX = 'meiliweb-e2e-'
 const ACTION_GROUPS = {
   Search: ['search'],
   Documents: ['documents.get', 'documents.add', 'documents.delete'],
-  Indexes: ['indexes.get', 'indexes.create', 'indexes.update', 'indexes.delete', 'indexes.swap'],
+  Indexes: ['indexes.get', 'indexes.create', 'indexes.update', 'indexes.delete', 'indexes.swap', 'indexes.compact'],
   Tasks: ['tasks.get', 'tasks.cancel', 'tasks.delete'],
   Keys: ['keys.get', 'keys.create', 'keys.update', 'keys.delete'],
   Settings: ['settings.get', 'settings.update'],
+  Metadata: ['fields.post'],
   'Misc.': ['version', 'stats.get', 'dumps.create', 'snapshots.create'],
 } as const
 
@@ -123,7 +124,7 @@ test('permission presets and group toggles select the exact exposed actions', as
   expect(results.find(({ name }) => name === adminName)).toMatchObject({ actions: ['*'], indexes: ['*'] })
 })
 
-test('all 22 exposed actions survive the create and list round trip', async ({ page }) => {
+test('all 24 exposed actions survive the create and list round trip', async ({ page }) => {
   const name = `${TEST_KEY_PREFIX}${Date.now()}`
   const description = 'Exercises every permission exposed by Meiliweb'
 

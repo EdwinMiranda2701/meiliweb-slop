@@ -8,8 +8,8 @@
 - English-only interface copy colocated directly in components
 - Tailwind CSS
 - The official `meilisearch` JavaScript client and `meilisearch-filters`
-- pnpm 11.11.0, selected and managed through Vite+
-- Node.js 24.18.0, pinned in `.node-version`
+- pnpm 11.29.0, selected and managed through Vite+
+- Node.js 24.24.0, pinned in `.node-version`
 
 There is no application backend. The static SPA talks directly to the user's Meilisearch instance from the browser.
 

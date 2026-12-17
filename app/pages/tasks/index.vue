@@ -67,7 +67,7 @@
         </td>
       </template>
     </Table>
-    <InfiniteLoading @infinite="handleInfiniteLoading()" />
+    <div ref="loadMore" class="h-px" />
   </Layout>
 </template>
 
@@ -80,8 +80,7 @@ import Badge from '~/components/layout/Badge.vue'
 import { type Task } from 'meilisearch'
 import Button from '~/components/layout/forms/Button.vue'
 import DocumentationLink from '~/components/layout/DocumentationLink.vue'
-import { createReusableTemplate, watchImmediate } from '@vueuse/core'
-import InfiniteLoading from 'v3-infinite-loading'
+import { createReusableTemplate, useIntersectionObserver } from '@vueuse/core'
 useHead({
   title: 'Tasks',
 })
@@ -92,7 +91,6 @@ const { createToast } = useToasts()
 const [DefineTreeRendering, UseTreeRendering] = createReusableTemplate()
 const self = reactive({
   tasks: await tryOrThrow(() => meili.tasks.getTasks()),
-  lastTaskUid: null! as number,
   pendingTasks: computed((): Task[] =>
     self.tasks.results.filter((task: Task) => ['enqueued', 'processing'].includes(task.status)),
   ),
@@ -122,11 +120,16 @@ const taskDate = (task: Task) => {
   if ('processing' === task.status) return task.startedAt ?? null
   return task.finishedAt ?? null
 }
-watchImmediate(tasks, (tasks) => (self.lastTaskUid = tasks.results.at(-1)?.uid ?? 0), { deep: true })
-const handleInfiniteLoading = async () => {
-  const nextTasks = await tryOrThrow(() => meili.tasks.getTasks({ from: self.lastTaskUid }))
+const { pause, resume } = useIntersectionObserver(useTemplateRef('loadMore'), async ([entry]) => {
+  const from = self.tasks.next
+  if (!entry?.isIntersecting || null === from) return
+  pause()
+  const nextTasks = await tryOrThrow(() => meili.tasks.getTasks({ from })).catch(showError)
+  if (!nextTasks) return
   self.tasks.results.push(...nextTasks.results)
-}
+  self.tasks.next = nextTasks.next
+  resume()
+})
 const cancelTask = async (task: Task) => {
   if (!(await confirm({ text: 'Are you sure you want to cancel this task?' }))) {
     return

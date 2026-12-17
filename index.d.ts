@@ -4,10 +4,11 @@ declare module 'jwt-encode' {
 }
 
 declare module '@fontsource-variable/dm-sans'
-declare module 'vue3-leaflet'
+declare module 'leaflet'
 
-declare module 'vue3-sortablejs' {
-  import type { Plugin } from 'vue'
-  const plugin: Plugin
-  export default plugin
+declare module 'sortablejs' {
+  type SortableEvent = { item: HTMLElement; from: HTMLElement; oldIndex: number; newIndex: number }
+  type Handler = (event: SortableEvent) => void
+  const Sortable: { create(element: HTMLElement, options: { onStart?: Handler; onEnd?: Handler }): { destroy(): void } }
+  export default Sortable
 }

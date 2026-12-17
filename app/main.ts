@@ -1,12 +1,10 @@
 import '@fontsource-variable/dm-sans'
-import '@vueform/slider/themes/default.css'
 import 'tippy.js/dist/tippy.css'
 
 import { createHead } from '@unhead/vue/client'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import VueTippy from 'vue-tippy'
-import VueSortable from 'vue3-sortablejs'
 
 import App from '~/App.vue'
 import { createCredentialsGuard } from '~/middleware/credentials-check.global'
@@ -20,7 +18,6 @@ app.use(pinia)
 app.use(router)
 app.use(head)
 app.use(VueTippy)
-app.use(VueSortable)
 
 app.directive('focus', {
   mounted: (element: HTMLElement, { value = true }) => nextTick(() => value && element.focus()),

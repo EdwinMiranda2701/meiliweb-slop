@@ -13,8 +13,7 @@
       <summary class="text-primary-700 cursor-pointer">Performance details</summary>
       <pre
         class="absolute right-4 bottom-12 z-10 max-h-80 max-w-xl overflow-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl"
-        >{{ structuredPerformanceDetails }}</pre
-      >
+        >{{ structuredPerformanceDetails }}</pre>
     </details>
     <UniqueId as="div" v-slot="{ id }" class="inline-flex items-center gap-1">
       <select :id="id" v-model="itemsPerPage">

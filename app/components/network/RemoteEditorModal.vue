@@ -88,11 +88,13 @@ const form = reactive({
   writeApiKey: props.remote?.writeApiKey ?? '',
 })
 
-// The promise resolves with a normalized entry; empty optional keys become null (PATCH clears them).
-const payload = (): RemoteEntry => ({
-  name: form.name,
-  url: form.url,
-  searchApiKey: form.searchApiKey.trim() || null,
-  writeApiKey: form.writeApiKey.trim() || null,
-})
+// Meilisearch masks stored keys when reading /network, so untouched keys are omitted to keep them;
+// a cleared key becomes null (PATCH removes it).
+const payload = () => {
+  const entry: { name: string } & Partial<Remote> = { name: form.name, url: form.url }
+  for (const key of ['searchApiKey', 'writeApiKey'] as const) {
+    if (form[key].trim() !== (props.remote?.[key] ?? '')) entry[key] = form[key].trim() || null
+  }
+  return entry
+}
 </script>

@@ -1,42 +1,36 @@
 <template>
-  <TransitionRoot as="template" :show="state.open">
-    <Dialog as="div" class="relative z-40" @close="state.open = false">
-      <TransitionChild
-        as="template"
-        enter="ease-out duration-300"
-        enter-from="opacity-0"
-        enter-to="opacity-100"
-        leave="ease-in duration-200"
-        leave-from="opacity-100"
-        leave-to="opacity-0">
-        <div class="bg-opacity-75 fixed inset-0 bg-gray-500 transition-opacity" />
-      </TransitionChild>
-
-      <div class="fixed inset-0 z-10 overflow-y-auto">
-        <div
-          class="flex min-h-full justify-center p-4 text-center sm:items-center sm:p-0"
-          :class="[centerOnMobile ? 'items-center' : 'items-end']">
-          <TransitionChild
-            as="template"
-            enter="ease-out duration-300"
-            enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            enter-to="opacity-100 translate-y-0 sm:scale-100"
-            leave="ease-in duration-200"
-            leave-from="opacity-100 translate-y-0 sm:scale-100"
-            leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-            <DialogPanel
+  <DialogRoot :open="state.open" @update:open="state.open = $event">
+    <DialogPortal>
+      <Transition
+        enter-active-class="ease-out duration-300"
+        enter-from-class="opacity-0"
+        leave-active-class="ease-in duration-200"
+        leave-to-class="opacity-0">
+        <DialogOverlay class="bg-opacity-75 fixed inset-0 z-40 bg-gray-500 transition-opacity" />
+      </Transition>
+      <Transition
+        enter-active-class="ease-out duration-300"
+        enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+        leave-active-class="ease-in duration-200"
+        leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+        <DialogContent
+          class="fixed inset-0 z-40 overflow-y-auto transition-all"
+          :aria-describedby="undefined"
+          @pointer-down-outside.prevent>
+          <div
+            class="flex min-h-full justify-center p-4 text-center sm:items-center sm:p-0"
+            :class="[centerOnMobile ? 'items-center' : 'items-end']"
+            @pointerdown.self="state.open = false">
+            <div
               class="dark:bg-primary-700 relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
               <div class="absolute top-0 right-0 hidden pt-4 pr-4 sm:block">
-                <button
-                  type="button"
-                  class="focus:ring-primary-500 rounded-md text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-offset-2 focus:outline-none dark:text-gray-200"
-                  @click="state.open = false">
+                <DialogClose
+                  class="focus:ring-primary-500 rounded-md text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-offset-2 focus:outline-none dark:text-gray-200">
                   <span class="sr-only">Close</span>
                   <Icon name="heroicons:x-mark" class="h-6 w-6" aria-hidden="true" />
-                </button>
+                </DialogClose>
               </div>
               <DialogTitle
-                v-if="title"
                 as="h3"
                 class="mb-3 text-base leading-6 font-semibold text-gray-900 empty:hidden dark:text-gray-100">
                 {{ title }}
@@ -44,16 +38,16 @@
               <p class="text-sm">
                 <slot :state="state" />
               </p>
-            </DialogPanel>
-          </TransitionChild>
-        </div>
-      </div>
-    </Dialog>
-  </TransitionRoot>
+            </div>
+          </div>
+        </DialogContent>
+      </Transition>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <script lang="ts">
-import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
+import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { watchDebounced } from '@vueuse/core'
 import { type MaybeRef, reactive, ref, watch } from 'vue'
 

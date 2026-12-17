@@ -66,26 +66,24 @@
           </td>
           <td class="text-right">
             <ContextualMenu>
-              <MenuItem v-slot="{ active }">
+              <DropdownMenuItem as-child>
                 <button
                   type="button"
-                  class="flex w-full items-center gap-2 p-2 text-left"
-                  :class="{ 'bg-gray-50': active }"
+                  class="flex w-full items-center gap-2 p-2 text-left data-highlighted:bg-gray-50"
                   @click="copyKey(item)">
                   <Icon name="mingcute:copy-line" class="size-5 opacity-70" />
                   <span>Copy key</span>
                 </button>
-              </MenuItem>
-              <MenuItem v-slot="{ active }">
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
                 <button
                   type="button"
-                  class="flex w-full items-center gap-2 p-2 text-left text-red-700"
-                  :class="{ 'bg-red-50': active }"
+                  class="flex w-full items-center gap-2 p-2 text-left text-red-700 data-highlighted:bg-red-50"
                   @click="deleteKey(item)">
                   <Icon name="wpf:full-trash" class="size-5 opacity-70" />
                   <span>Revoke key</span>
                 </button>
-              </MenuItem>
+              </DropdownMenuItem>
             </ContextualMenu>
           </td>
         </template>
@@ -128,7 +126,7 @@ import ContextualMenu from '~/components/layout/ContextualMenu.vue'
 import EmptyState from '~/components/layout/EmptyState.vue'
 import Pagination from '~/components/layout/pagination/Pagination.vue'
 import PageSize from '~/components/layout/pagination/PageSize.vue'
-import { MenuItem } from '@headlessui/vue'
+import { DropdownMenuItem } from 'reka-ui'
 
 const client = useMeiliClient()
 const { formatDate } = useDateFormatter()

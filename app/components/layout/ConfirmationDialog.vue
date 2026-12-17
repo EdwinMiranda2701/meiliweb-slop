@@ -1,37 +1,31 @@
 <template>
-  <TransitionRoot as="template" :show="open">
-    <Dialog as="div" class="relative z-40" @close="settle(false)">
-      <TransitionChild
-        as="template"
-        enter="ease-out duration-300"
-        enter-from="opacity-0"
-        enter-to="opacity-100"
-        leave="ease-in duration-200"
-        leave-from="opacity-100"
-        leave-to="opacity-0">
-        <div class="bg-opacity-75 fixed inset-0 bg-gray-500 transition-opacity" />
-      </TransitionChild>
-
-      <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
-        <form
-          class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0"
-          @submit.prevent="settle(true)"
-          @reset.prevent="settle(false)">
-          <TransitionChild
-            as="template"
-            enter="ease-out duration-300"
-            enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            enter-to="opacity-100 translate-y-0 sm:scale-100"
-            leave="ease-in duration-200"
-            leave-from="opacity-100 translate-y-0 sm:scale-100"
-            leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-            <DialogPanel
+  <DialogRoot :open="open" @update:open="settle(false)">
+    <DialogPortal>
+      <Transition
+        enter-active-class="ease-out duration-300"
+        enter-from-class="opacity-0"
+        leave-active-class="ease-in duration-200"
+        leave-to-class="opacity-0">
+        <DialogOverlay class="bg-opacity-75 fixed inset-0 z-40 bg-gray-500 transition-opacity" />
+      </Transition>
+      <Transition
+        enter-active-class="ease-out duration-300"
+        enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+        leave-active-class="ease-in duration-200"
+        leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+        <DialogContent class="fixed inset-0 z-40 w-screen overflow-y-auto transition-all" @pointer-down-outside.prevent>
+          <form
+            class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0"
+            @pointerdown.self="settle(false)"
+            @submit.prevent="settle(true)"
+            @reset.prevent="settle(false)">
+            <div
               class="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
               <div class="absolute top-0 right-0 hidden pt-4 pr-4 sm:block">
                 <button
                   type="button"
                   class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none"
-                  @click="open = false">
+                  @click="settle(false)">
                   <span class="sr-only">Close</span>
                   <XMarkIcon class="h-6 w-6" aria-hidden="true" />
                 </button>
@@ -45,9 +39,9 @@
                   <DialogTitle as="h3" class="text-base leading-6 font-semibold text-gray-900">
                     {{ title ?? 'Please confirm' }}
                   </DialogTitle>
-                  <p class="mt-2 block text-sm text-gray-500 empty:hidden">
+                  <DialogDescription class="mt-2 block text-sm text-gray-500 empty:hidden">
                     {{ text }}
-                  </p>
+                  </DialogDescription>
                   <div v-if="requiredText" class="mt-4">
                     <label for="confirmation-text" class="block text-sm font-medium text-gray-700">
                       Type
@@ -70,17 +64,17 @@
                   {{ acceptButtonText ?? 'Confirm' }}
                 </Button>
               </div>
-            </DialogPanel>
-          </TransitionChild>
-        </form>
-      </div>
-    </Dialog>
-  </TransitionRoot>
+            </div>
+          </form>
+        </DialogContent>
+      </Transition>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
+import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { useConfirmationDialog } from '~/stores'
 import { promiseTimeout } from '@vueuse/core'
@@ -102,7 +96,14 @@ const settle = async (accepted: boolean) => {
   props.resolve(accepted)
   self.open = false
   await promiseTimeout(300)
-  clear()
+  if (!self.open) clear()
 }
 onMounted(() => (self.open = true))
+watch(
+  () => props.resolve,
+  () => {
+    confirmationText.value = ''
+    self.open = true
+  },
+)
 </script>

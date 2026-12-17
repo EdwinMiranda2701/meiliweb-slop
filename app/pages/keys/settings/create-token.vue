@@ -11,24 +11,21 @@
       <DefineAddRuleMenu v-slot="{ big }">
         <ContextualMenu v-if="availableIndexes.length > 0">
           <template #button>
-            <MenuButton>
-              <Button theme="primary" icon="zondicons:add-solid" :no-padding="!big" :class="big || 'px-2 py-1 text-xs'">
-                Add rule
-              </Button>
-            </MenuButton>
+            <Button theme="primary" icon="zondicons:add-solid" :no-padding="!big" :class="big || 'px-2 py-1 text-xs'">
+              Add rule
+            </Button>
           </template>
           <div class="block w-full cursor-default px-2 py-1.5 text-left text-xs font-light text-gray-500 italic">
             Pick an index below...
           </div>
-          <MenuItem v-for="indexUid of availableIndexes" :key="indexUid" v-slot="{ active }">
+          <DropdownMenuItem v-for="indexUid of availableIndexes" :key="indexUid" as-child>
             <button
               type="button"
-              class="block w-full px-2 py-1.5 text-left text-sm font-light"
-              :class="[active ? 'bg-primary-100' : 'bg-transparent']"
+              class="data-highlighted:bg-primary-100 block w-full bg-transparent px-2 py-1.5 text-left text-sm font-light"
               @click="addSearchRule(indexUid)">
               {{ humanizeString(indexUid) }}
             </button>
-          </MenuItem>
+          </DropdownMenuItem>
         </ContextualMenu>
       </DefineAddRuleMenu>
 
@@ -148,7 +145,7 @@ import UniqueId from '~/components/UniqueId.vue'
 import ClipboardButton from '~/components/layout/forms/ClipboardButton.vue'
 import ContextualMenu from '~/components/layout/ContextualMenu.vue'
 import { useMeiliClient } from '~/composables'
-import { MenuButton, MenuItem } from '@headlessui/vue'
+import { DropdownMenuItem } from 'reka-ui'
 import { RouterLink } from 'vue-router'
 import type { Key, TokenSearchRules } from 'meilisearch'
 import type { ComputedRef } from 'vue'

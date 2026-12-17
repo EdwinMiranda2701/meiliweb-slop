@@ -170,7 +170,6 @@ import {
 type RemoteEntry = { name: string } & Remote
 type ShardEntry = { name: string; remotes: string[] }
 const meili = useMeiliClient()
-const { credentials } = useCredentials()
 const { createToast } = useToasts()
 const { confirm } = useConfirmationDialog()
 const { openDialog } = usePromisifiedDialogs()
@@ -232,19 +231,10 @@ const shardEntries = computed<ShardEntry[]>(() =>
 const patch = async (update: NetworkUpdate, toastTitle: string) => {
   const toast = createToast({ ...TOAST_PLEASEWAIT(), title: toastTitle })
   try {
-    const response = await fetch(`${credentials!.baseUri.replace(/\/$/, '')}/network`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(credentials!.accessKey ? { Authorization: `Bearer ${credentials!.accessKey}` } : {}),
-      },
-      body: JSON.stringify(update),
+    const result = await meili.httpRequest.patch<Partial<NetworkTopology> & { taskUid?: number }>({
+      path: 'network',
+      body: update,
     })
-    if (!response.ok) {
-      throw new Error((await response.text()) || `Network update failed with HTTP ${response.status}`)
-    }
-
-    const result = (await response.json()) as Partial<NetworkTopology> & { taskUid?: number }
     if (result.taskUid != null) await meili.tasks.waitForTask(result.taskUid)
     await load()
     toast.update({ ...TOAST_SUCCESS() })
@@ -259,8 +249,7 @@ const saveIdentity = () =>
 
 const addRemote = async () => {
   try {
-    const entry = (await openDialog(RemoteEditorModal, { existingNames: remoteNames.value })) as RemoteEntry
-    await upsertRemote(entry)
+    await upsertRemote(await openDialog(RemoteEditorModal, { existingNames: remoteNames.value }))
   } catch (e) {
     if (!(e instanceof DismissedDialog)) throw e
   }
@@ -268,14 +257,13 @@ const addRemote = async () => {
 
 const editRemote = async (remote: RemoteEntry) => {
   try {
-    const entry = (await openDialog(RemoteEditorModal, { remote })) as RemoteEntry
-    await upsertRemote(entry)
+    await upsertRemote(await openDialog(RemoteEditorModal, { remote }))
   } catch (e) {
     if (!(e instanceof DismissedDialog)) throw e
   }
 }
 
-const upsertRemote = (entry: RemoteEntry) => {
+const upsertRemote = (entry: { name: string } & Partial<Remote>) => {
   const { name, ...remote } = entry
   return patch({ remotes: { [name]: remote } }, formatMessage('Saving remote "{name}"...', { name })).catch(() => {})
 }

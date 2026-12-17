@@ -20,7 +20,7 @@ You can use [the hosted app](https://meiliweb.pages.dev) with any Meilisearch in
 
 Meiliweb is a static [Vue](https://vuejs.org/) single-page application built with [Vite+](https://viteplus.dev/) and [Tailwind CSS](https://tailwindcss.com/). It has no application backend: the browser connects directly to the Meilisearch URL supplied by the user.
 
-The project pins Node.js 24.18.0 and pnpm 11.11.0. Install the `vp` CLI from the [Vite+ getting-started guide](https://viteplus.dev/guide/); Vite+ then provisions the pinned runtime and package manager automatically.
+The project pins Node.js 24.24.0 and pnpm 11.29.0. Install the `vp` CLI from the [Vite+ getting-started guide](https://viteplus.dev/guide/); Vite+ then provisions the pinned runtime and package manager automatically.
 
 ```bash
 git clone https://github.com/EdwinMiranda2701/meiliweb-slop.git

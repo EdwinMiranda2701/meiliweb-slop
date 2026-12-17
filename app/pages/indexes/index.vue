@@ -38,45 +38,41 @@
           </td>
           <td class="text-right">
             <ContextualMenu>
-              <MenuItem v-slot="{ active }">
+              <DropdownMenuItem as-child>
                 <RouterLink
                   :to="`/indexes/${item.uid}/settings`"
-                  class="flex w-full items-center justify-start gap-2 p-2"
-                  :class="{ 'bg-gray-50': active }">
+                  class="flex w-full items-center justify-start gap-2 p-2 data-highlighted:bg-gray-50">
                   <Icon name="heroicons-outline:cog" class="size-5 opacity-70" />
                   <span>Settings</span>
                 </RouterLink>
-              </MenuItem>
-              <MenuItem v-slot="{ active }">
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
                 <button
                   type="button"
-                  class="flex w-full items-center justify-start gap-2 p-2"
-                  :class="{ 'bg-gray-50': active }"
+                  class="flex w-full items-center justify-start gap-2 p-2 data-highlighted:bg-gray-50"
                   @click="renameIndex(item.uid)">
                   <Icon name="heroicons:pencil" class="size-5 opacity-70" />
                   <span>Rename</span>
                 </button>
-              </MenuItem>
-              <MenuItem v-slot="{ active }">
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
                 <button
                   type="button"
-                  class="flex w-full items-center justify-start gap-2 p-2"
-                  :class="{ 'bg-gray-50': active }"
+                  class="flex w-full items-center justify-start gap-2 p-2 data-highlighted:bg-gray-50"
                   @click="duplicateIndex(item.uid)">
                   <Icon name="heroicons:document-duplicate" class="size-5 opacity-70" />
                   <span>Duplicate</span>
                 </button>
-              </MenuItem>
-              <MenuItem v-slot="{ active }">
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
                 <button
                   type="button"
-                  class="flex w-full items-center justify-start gap-2 p-2"
-                  :class="{ 'bg-gray-50': active }"
+                  class="flex w-full items-center justify-start gap-2 p-2 data-highlighted:bg-gray-50"
                   @click="swapIndex(item.uid)">
                   <Icon name="heroicons:arrows-right-left" class="size-5 opacity-70" />
                   <span>Swap with…</span>
                 </button>
-              </MenuItem>
+              </DropdownMenuItem>
             </ContextualMenu>
           </td>
         </template>
@@ -114,7 +110,7 @@ import Badge from '~/components/layout/Badge.vue'
 import Button from '~/components/layout/forms/Button.vue'
 import ContextualMenu from '~/components/layout/ContextualMenu.vue'
 import EmptyState from '~/components/layout/EmptyState.vue'
-import { MenuItem } from '@headlessui/vue'
+import { DropdownMenuItem } from 'reka-ui'
 import { Index } from 'meilisearch'
 import { promiseTimeout, whenever } from '@vueuse/core'
 import Pagination from '~/components/layout/pagination/Pagination.vue'
@@ -157,17 +153,17 @@ whenever(
 )
 
 const { duplicateIndex: doDuplicateIndex, renameIndex: doRenameIndex, swapIndex: doSwapIndex } = useIndexOperations()
-const duplicateIndex = async (indexUid: string) => {
-  const newIndexUid = await doDuplicateIndex(indexUid)
-  await promiseTimeout(1000)
-  await navigateTo(`/indexes/${newIndexUid}/documents`)
+const openNewIndex = async (newIndexUid: Promise<string>) => {
+  try {
+    const uid = await newIndexUid
+    await promiseTimeout(1000)
+    await navigateTo(`/indexes/${uid}/documents`)
+  } catch (error) {
+    if (!(error instanceof DismissedDialog)) throw error
+  }
 }
-
-const renameIndex = async (indexUid: string) => {
-  const newIndexUid = await doRenameIndex(indexUid)
-  await promiseTimeout(1000)
-  await navigateTo(`/indexes/${newIndexUid}/documents`)
-}
+const duplicateIndex = (indexUid: string) => openNewIndex(doDuplicateIndex(indexUid))
+const renameIndex = (indexUid: string) => openNewIndex(doRenameIndex(indexUid))
 const swapIndex = async (indexUid: string) => {
   try {
     await doSwapIndex(indexUid)

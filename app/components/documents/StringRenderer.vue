@@ -14,8 +14,6 @@
 </template>
 
 <script setup lang="ts">
-import { templateRef } from '@vueuse/core'
-
 type Props = {
   value: string | number | boolean
 }
@@ -24,7 +22,7 @@ defineProps<Props>()
 
 const self = reactive({
   truncated: true,
-  textElement: templateRef('textElement'),
+  textElement: useTemplateRef<HTMLSpanElement>('textElement'),
   showExpandButton: false,
 })
 const checkTextOverflow = () => {

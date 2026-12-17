@@ -107,7 +107,6 @@ const self = reactive({
   error: null as Error | null,
 })
 const compacting = ref(false)
-type IndexCompactionWireResponse = { taskUid: number; type: 'indexCompaction'; [key: string]: unknown }
 const errorStatus = (value: unknown) => {
   const candidate = value as { status?: number; response?: { status?: number }; cause?: { status?: number } }
   return candidate?.status ?? candidate?.response?.status ?? candidate?.cause?.status
@@ -125,38 +124,32 @@ const compactIndex = async () => {
   self.error = null
   const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Compacting index…' })
   try {
-    await processTask<IndexCompactionWireResponse>(
-      () =>
-        meili.httpRequest.post<IndexCompactionWireResponse>({
-          path: `/indexes/${encodeURIComponent(index.uid)}/compact`,
-        }),
-      {
-        onSuccess: () => toast.update({ ...TOAST_SUCCESS(), title: 'Index compacted' }),
-        onCanceled: () => toast.update({ ...TOAST_FAILURE(), text: 'Compaction was canceled.' }),
-        onFailure: (task) => {
-          toast.update({ ...TOAST_FAILURE(), text: 'Compaction failed.' })
-          self.error = task.error as TaskError
-        },
-        onTimeout: (_error, enqueuedTask) =>
-          toast.update({
-            ...TOAST_FAILURE(),
-            text: formatMessage('Compaction task {taskUid} did not finish before the monitoring timeout.', {
-              taskUid: enqueuedTask.taskUid,
-            }),
-          }),
-        onMonitorError: (error, enqueuedTask) =>
-          toast.update({
-            ...TOAST_FAILURE(),
-            text: [401, 403].includes(errorStatus(error) ?? 0)
-              ? formatMessage('Compaction was enqueued as task {taskUid}, but this key cannot monitor it.', {
-                  taskUid: enqueuedTask.taskUid,
-                })
-              : formatMessage('Compaction was enqueued as task {taskUid}, but monitoring failed.', {
-                  taskUid: enqueuedTask.taskUid,
-                }),
-          }),
+    await processTask(() => index.compact(), {
+      onSuccess: () => toast.update({ ...TOAST_SUCCESS(), title: 'Index compacted' }),
+      onCanceled: () => toast.update({ ...TOAST_FAILURE(), text: 'Compaction was canceled.' }),
+      onFailure: (task) => {
+        toast.update({ ...TOAST_FAILURE(), text: 'Compaction failed.' })
+        self.error = task.error as TaskError
       },
-    )
+      onTimeout: (_error, enqueuedTask) =>
+        toast.update({
+          ...TOAST_FAILURE(),
+          text: formatMessage('Compaction task {taskUid} did not finish before the monitoring timeout.', {
+            taskUid: enqueuedTask.taskUid,
+          }),
+        }),
+      onMonitorError: (error, enqueuedTask) =>
+        toast.update({
+          ...TOAST_FAILURE(),
+          text: [401, 403].includes(errorStatus(error) ?? 0)
+            ? formatMessage('Compaction was enqueued as task {taskUid}, but this key cannot monitor it.', {
+                taskUid: enqueuedTask.taskUid,
+              })
+            : formatMessage('Compaction was enqueued as task {taskUid}, but monitoring failed.', {
+                taskUid: enqueuedTask.taskUid,
+              }),
+        }),
+    })
   } catch (error) {
     toast.update({ ...TOAST_FAILURE(), text: error instanceof Error ? error.message : String(error) })
     self.error = error instanceof Error ? error : new Error(String(error))

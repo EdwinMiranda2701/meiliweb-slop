@@ -15,64 +15,64 @@
                 :title="`${credentials!.baseUri} · Meilisearch ${version?.pkgVersion ?? ''}`">
                 {{ credentials!.name || credentials!.baseUri }} · Meilisearch {{ version?.pkgVersion }}
               </RouterLink>
-              <Menu as="div" class="relative shrink-0">
-                <MenuButton
+              <DropdownMenuRoot :modal="false">
+                <DropdownMenuTrigger
                   v-tippy="'Switch instance'"
-                  class="focus-visible:ring-primary-500 inline-flex size-6 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:outline-none">
+                  class="focus-visible:ring-primary-500 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:outline-none">
                   <Icon name="heroicons:chevron-down" class="size-3.5" />
-                </MenuButton>
-                <transition
-                  enter-active-class="transition duration-100 ease-out"
-                  enter-from-class="scale-95 opacity-0"
-                  enter-to-class="scale-100 opacity-100"
-                  leave-active-class="transition duration-75 ease-in"
-                  leave-from-class="scale-100 opacity-100"
-                  leave-to-class="scale-95 opacity-0">
-                  <MenuItems
-                    class="absolute left-0 z-50 mt-2 max-h-[calc(100vh-5rem)] w-72 origin-top-left divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl focus:outline-none">
-                    <div v-if="otherInstances.length" class="space-y-0.5 pb-1">
-                      <div v-for="instance in otherInstances" :key="instance.id" class="flex items-stretch gap-0.5">
-                        <MenuItem v-slot="{ active }">
-                          <button
-                            type="button"
-                            :class="active ? 'bg-primary-50' : ''"
-                            class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-gray-700"
-                            @click="switchInstance(instance.id!)">
-                            <Icon name="heroicons:server" class="size-5 shrink-0 text-gray-400" />
-                            <span class="min-w-0 flex-1">
-                              <span class="block truncate font-medium">{{ instance.name || instance.baseUri }}</span>
-                              <span v-if="instance.name" class="block truncate text-xs text-gray-500">
-                                {{ instance.baseUri }}
+                </DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                  <transition
+                    enter-active-class="transition-[opacity,scale] duration-100 ease-out origin-top-left"
+                    enter-from-class="scale-95 opacity-0"
+                    leave-active-class="transition-[opacity,scale] duration-75 ease-in origin-top-left"
+                    leave-to-class="scale-95 opacity-0">
+                    <DropdownMenuContent
+                      align="start"
+                      :side-offset="8"
+                      :collision-padding="8"
+                      class="z-50 max-h-[calc(100vh-5rem)] w-72 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl focus:outline-none">
+                      <div v-if="otherInstances.length" class="space-y-0.5 pb-1">
+                        <div v-for="instance in otherInstances" :key="instance.id" class="flex items-stretch gap-0.5">
+                          <DropdownMenuItem as-child>
+                            <button
+                              type="button"
+                              class="data-highlighted:bg-primary-50 flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-gray-700 outline-none"
+                              @click="switchInstance(instance.id!)">
+                              <Icon name="heroicons:server" class="size-5 shrink-0 text-gray-400" />
+                              <span class="min-w-0 flex-1">
+                                <span class="block truncate font-medium">{{ instance.name || instance.baseUri }}</span>
+                                <span v-if="instance.name" class="block truncate text-xs text-gray-500">
+                                  {{ instance.baseUri }}
+                                </span>
                               </span>
-                            </span>
-                          </button>
-                        </MenuItem>
-                        <MenuItem v-slot="{ active }">
-                          <button
-                            type="button"
-                            :aria-label="
-                              formatMessage('Remove {instance}', { instance: instance.name || instance.baseUri })
-                            "
-                            :class="active ? 'bg-red-50 text-red-600' : 'text-gray-400'"
-                            class="rounded-lg px-2 transition-colors hover:bg-red-50 hover:text-red-600"
-                            @click="removeInstance(instance.id!)">
-                            <Icon name="heroicons:trash" class="size-4" />
-                          </button>
-                        </MenuItem>
+                            </button>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem as-child>
+                            <button
+                              type="button"
+                              :aria-label="
+                                formatMessage('Remove {instance}', { instance: instance.name || instance.baseUri })
+                              "
+                              class="rounded-lg px-2 text-gray-400 transition-colors outline-none hover:bg-red-50 hover:text-red-600 data-highlighted:bg-red-50 data-highlighted:text-red-600"
+                              @click="removeInstance(instance.id!)">
+                              <Icon name="heroicons:trash" class="size-4" />
+                            </button>
+                          </DropdownMenuItem>
+                        </div>
                       </div>
-                    </div>
-                    <MenuItem v-slot="{ active }">
-                      <RouterLink
-                        to="/login"
-                        :class="active ? 'bg-primary-50' : ''"
-                        class="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-700">
-                        <Icon name="heroicons:plus-circle" class="size-5 text-gray-400" />
-                        Connect to another instance
-                      </RouterLink>
-                    </MenuItem>
-                  </MenuItems>
-                </transition>
-              </Menu>
+                      <DropdownMenuItem as-child>
+                        <RouterLink
+                          to="/login"
+                          class="data-highlighted:bg-primary-50 flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-700 outline-none">
+                          <Icon name="heroicons:plus-circle" class="size-5 text-gray-400" />
+                          Connect to another instance
+                        </RouterLink>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </transition>
+                </DropdownMenuPortal>
+              </DropdownMenuRoot>
             </div>
           </div>
         </div>
@@ -103,7 +103,13 @@
 </template>
 
 <script setup lang="ts">
-import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/vue'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from 'reka-ui'
 import GithubButton from '~/components/layout/GithubButton.vue'
 import LogoutButton from '~/components/layout/LogoutButton.vue'
 import { useCredentials, useVersion } from '~/stores'

@@ -171,6 +171,27 @@ test('updates only the chosen setting and honors a canceled confirmation', async
   await expectProtectedIndexesUnchanged()
 })
 
+test('submits ranking rules in the order left by drag and drop', async ({ page }) => {
+  const uid = `${TEST_PREFIX}ranking-${Date.now()}`
+  await createIndex(uid)
+  const initial = (await (await meili.get(`/indexes/${uid}/settings/ranking-rules`)).json()) as string[]
+
+  await page.goto(`/indexes/${uid}/settings/ranking-rules`)
+  const rules = page.getByRole('treeitem')
+  await expect(rules).toHaveCount(initial.length)
+  await rules.last().dragTo(rules.first())
+  await page.getByPlaceholder('e.g. price or publication_year').fill('price')
+  await page.getByRole('button', { name: 'Add rule' }).click()
+  await rules.last().dragTo(rules.nth(1))
+  await expect(rules.nth(1)).toContainText('price')
+
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect
+    .poll(async () => (await meili.get(`/indexes/${uid}/settings/ranking-rules`)).json())
+    .toEqual([initial.at(-1), 'price:asc', ...initial.slice(0, -1)])
+})
+
 test('swaps two indexes from the list and settings while preserving their names', async ({ page }) => {
   const suffix = Date.now()
   const source = `${TEST_PREFIX}swap-source-${suffix}`

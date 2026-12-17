@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM ghcr.io/voidzero-dev/vite-plus:0.2.4 AS build
+FROM ghcr.io/voidzero-dev/vite-plus:1.10.0 AS build
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ RUN vp install --frozen-lockfile
 COPY --chown=vp:vp . .
 RUN vp build
 
-FROM nginx:1.31.2-alpine AS runtime
+FROM nginx:1.31.10-alpine AS runtime
 
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 server {

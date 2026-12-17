@@ -126,6 +126,7 @@ test('maps keyword, semantic, hybrid, advanced controls, and diagnostics to sear
       showPerformanceDetails: true,
     })
   await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
   await expect(page.getByText('Score 0.875')).toBeVisible()
   await page.getByText('Ranking details').click()
   await expect(page.getByText(/words:/)).toBeVisible()
@@ -168,6 +169,78 @@ test('document cards update their fields when retrieval attributes change', asyn
   await page.waitForTimeout(600)
   expect(searchRequests).toBe(2)
   expect(runtimeErrors).toEqual([])
+  await deleteIndex(uid)
+})
+
+test('facet value search selects the first server match with Enter', async ({ page }) => {
+  const uid = `${PREFIX}facet-enter-${Date.now()}`
+  await createIndex(uid)
+  await waitForTask(
+    (await (
+      await meili.patch(`/indexes/${uid}/settings`, { data: { filterableAttributes: ['category'] } })
+    ).json()) as EnqueuedTask,
+  )
+  const filters: unknown[] = []
+  page.on('request', (r) => r.url().endsWith(`/indexes/${uid}/search`) && filters.push(r.postDataJSON()?.filter))
+
+  await page.goto(`/indexes/${uid}/documents`)
+  await page.getByRole('button', { name: 'Open search options' }).click()
+  await page.getByPlaceholder('Enable facets...').click()
+  await page.getByRole('option', { name: 'Category' }).click()
+  await page.getByPlaceholder('Search for facet values...').click()
+  await expect(page.getByRole('option', { name: /first/ })).toBeVisible()
+  await page.keyboard.type('sec')
+  await expect(page.getByRole('option', { name: /first/ })).toBeHidden()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => String(filters.at(-1))).toContain('second')
+  await deleteIndex(uid)
+})
+
+test('range facet applies its filter once the slider handle is released', async ({ page }) => {
+  const uid = `${PREFIX}range-${Date.now()}`
+  await createIndex(uid)
+  const prices = Array.from({ length: 20 }, (_, i) => ({ id: i + 10, title: `Priced ${i}`, price: i * 2.5 + 0.5 }))
+  await waitForTask((await (await meili.post(`/indexes/${uid}/documents`, { data: prices })).json()) as EnqueuedTask)
+  await waitForTask(
+    (await (
+      await meili.patch(`/indexes/${uid}/settings`, { data: { filterableAttributes: ['price'] } })
+    ).json()) as EnqueuedTask,
+  )
+  const filters: unknown[] = []
+  page.on('request', (r) => r.url().endsWith(`/indexes/${uid}/search`) && filters.push(r.postDataJSON()?.filter))
+
+  await page.goto(`/indexes/${uid}/documents`)
+  await page.getByRole('button', { name: 'Open search options' }).click()
+  await page.getByPlaceholder('Enable facets...').click()
+  await page.getByRole('option', { name: 'Price' }).click()
+  const maximum = page.getByRole('slider', { name: 'Maximum' })
+  await expect(maximum).toHaveAttribute('aria-valuenow', '48')
+
+  await maximum.scrollIntoViewIfNeeded()
+  const box = (await maximum.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  const before = filters.length
+  for (let x = 1; x <= 5; x++) await page.mouse.move(box.x - x * 30, box.y + box.height / 2)
+  await page.waitForTimeout(500)
+  expect(filters.slice(before).some((filter) => String(filter).includes('price'))).toBe(false)
+  await page.mouse.up()
+
+  const value = await maximum.getAttribute('aria-valuenow')
+  expect(Number(value)).toBeLessThan(48)
+  await expect.poll(() => filters.at(-1)).toBe(`price '0.5' TO '${value}'`)
+
+  // Dragging the maximum past the minimum swaps the thumbs and must still commit, once.
+  const from = (await maximum.boundingBox())!
+  const to = (await page.getByRole('slider', { name: 'Minimum' }).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  for (let x = 1; x <= 10; x++)
+    await page.mouse.move(from.x - ((from.x - to.x + 40) * x) / 10, from.y + from.height / 2)
+  await page.mouse.up()
+  await expect.poll(() => filters.at(-1)).toBe(`price '0.5' TO '0.5'`)
+  await page.waitForTimeout(500)
+  expect(filters.filter((filter) => String(filter).includes('price'))).toHaveLength(2)
   await deleteIndex(uid)
 })
 
@@ -568,4 +641,61 @@ test('compaction reports enqueue and monitoring permission failures', async ({ p
   await page.getByLabel(`Type ${uid} to confirm`).fill(uid)
   await page.getByRole('button', { name: 'Compact index' }).last().click()
   await expect(page.getByText('Compaction was enqueued as task 88888, but monitoring failed.')).toBeVisible()
+})
+
+test('map view shows untrusted names as text and filters by the bounds after a user zoom', async ({ page }) => {
+  const uid = `${PREFIX}map-${Date.now()}`
+  const name = '<img src="x" onerror="window.__mapXss = true">Near the origin'
+  await waitForTask((await (await meili.post('/indexes', { data: { uid, primaryKey: 'id' } })).json()) as EnqueuedTask)
+  await waitForTask(
+    (await (
+      await meili.patch(`/indexes/${uid}/settings`, { data: { filterableAttributes: ['_geo'] } })
+    ).json()) as EnqueuedTask,
+  )
+  await waitForTask(
+    (await (
+      await meili.post(`/indexes/${uid}/documents`, {
+        data: [
+          { id: 1, name, _geo: { lat: 5, lng: 10 } },
+          { id: 2, name: 'Nowhere' },
+        ],
+      })
+    ).json()) as EnqueuedTask,
+  )
+  await page.route(/^https:\/\/(tile\.openstreetmap\.org|unpkg\.com)\//, (route) => route.abort())
+  const filters: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith(`/indexes/${uid}/search`)) filters.push(request.postDataJSON()?.filter ?? '')
+  })
+
+  await page.goto(`/indexes/${uid}/documents`)
+  await page.getByRole('button', { name: 'View as map' }).click()
+  const markers = page.locator('.leaflet-marker-icon')
+  await expect(markers).toHaveCount(1)
+  await expect(page.locator('.leaflet-control-scale')).toBeVisible()
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap')
+
+  await markers.click()
+  const popup = page.locator('.leaflet-popup-content')
+  await expect(popup).toHaveText(name)
+  await expect(popup.locator('img')).toHaveCount(0)
+  expect(await page.evaluate(() => 'undefined' === typeof (window as { __mapXss?: boolean }).__mapXss)).toBe(true)
+  expect(filters.filter((filter) => filter.includes('_geoBoundingBox'))).toEqual([])
+
+  const filteredSearch = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/indexes/${uid}/search`) &&
+      String(response.request().postDataJSON()?.filter).includes('_geoBoundingBox'),
+  )
+  await page.locator('.leaflet-control-zoom-in').click()
+  const response = await filteredSearch
+  expect(response.ok()).toBe(true)
+  const [north, east, south, west] = String(response.request().postDataJSON().filter)
+    .match(/_geoBoundingBox\(\[(.+?)\], \[(.+?)\]\)/)!
+    .slice(1)
+    .flatMap((corner) => corner.split(',').map(Number))
+  expect(north).toBeGreaterThan(south!)
+  expect(east).toBeGreaterThan(west!)
+  await expect(markers).toHaveCount(1)
+  await deleteIndex(uid)
 })

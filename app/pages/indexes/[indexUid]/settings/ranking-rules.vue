@@ -1,5 +1,5 @@
 <template>
-  <form class="space-y-4" @reset.prevent="handleReset()" @submit.prevent="submit()">
+  <form class="space-y-4" @reset.prevent="reset()" @submit.prevent="submit()">
     <h3 class="inline-flex w-full items-start justify-between">
       <span class="inline-flex flex-col gap-1">
         <span class="text-xl font-semibold">Ranking Rules</span>
@@ -11,9 +11,9 @@
       <DocumentationLink href="https://www.meilisearch.com/docs/reference/api/settings#ranking-rules" />
     </h3>
 
-    <section :key="rerenderKey" v-sortable class="space-y-2" @end="onOrderChange">
+    <section ref="list" class="space-y-2">
       <div
-        v-for="rule in displayList"
+        v-for="rule in rankingRules"
         :key="rule"
         role="treeitem"
         class="flex cursor-move items-center justify-between gap-2 rounded-md border border-gray-100 px-2 py-1.5 text-sm text-gray-800 shadow-sm">
@@ -100,6 +100,7 @@ import Button from '~/components/layout/forms/Button.vue'
 import Buttons from '~/components/layout/forms/Buttons.vue'
 import type { Task } from 'meilisearch'
 import DocumentationLink from '~/components/layout/DocumentationLink.vue'
+import Sortable from 'sortablejs'
 
 const emit = defineEmits<{
   (e: 'error', error: TaskError): void
@@ -140,43 +141,34 @@ const initialRankingRules = await index.getRankingRules()
 const { value: rankingRules, reset, modified } = resettableRef([...initialRankingRules])
 const self = reactive({ rankingRules })
 
-// Separate display list: only updated on add/remove (not on drag-and-drop reorder).
-// This prevents Vue from re-rendering during a drag and conflicting with Sortable's DOM manipulation.
-const displayList = ref([...initialRankingRules])
-// Bumping this key force-remounts the <section>, reinitializing Sortable with the fresh DOM.
-const rerenderKey = ref(0)
-
-function syncDisplay() {
-  displayList.value = [...self.rankingRules]
-  rerenderKey.value++
-}
-
 const newRuleDirection = ref<'asc' | 'desc'>('asc')
 const newRuleField = ref('')
 
-function onOrderChange(event: Event & { oldIndex: number; newIndex: number }) {
-  const item = self.rankingRules.splice(event.oldIndex, 1)[0]
-  self.rankingRules.splice(event.newIndex, 0, item!)
-  // Intentionally NOT calling syncDisplay() — Sortable owns the DOM for reorders.
-}
+// Sortable moves DOM nodes itself: put the dragged node back and let Vue render the new order.
+const list = useTemplateRef('list')
+let sortable: ReturnType<typeof Sortable.create> | undefined
+let nextSibling: Node | null = null
+onMounted(() => {
+  sortable = Sortable.create(list.value!, {
+    onStart: ({ item }) => (nextSibling = item.nextSibling),
+    onEnd: ({ item, from, oldIndex, newIndex }) => {
+      from.insertBefore(item, nextSibling)
+      self.rankingRules.splice(newIndex, 0, ...self.rankingRules.splice(oldIndex, 1))
+    },
+  })
+})
+onBeforeUnmount(() => sortable?.destroy())
 
 function addCustomRule() {
   const field = newRuleField.value.trim()
   if (!field) return
   self.rankingRules.push(`${field}:${newRuleDirection.value}`)
   newRuleField.value = ''
-  syncDisplay()
 }
 
 function removeRule(rule: string) {
   const idx = self.rankingRules.indexOf(rule)
   if (idx !== -1) self.rankingRules.splice(idx, 1)
-  syncDisplay()
-}
-
-function handleReset() {
-  reset()
-  syncDisplay()
 }
 
 const submit = async () => {
@@ -191,7 +183,6 @@ const submit = async () => {
       onSuccess: async () => {
         toast.update({ ...TOAST_SUCCESS() })
         reset(self.rankingRules)
-        syncDisplay()
       },
       onCanceled: () =>
         toast.update({
@@ -225,7 +216,6 @@ const resetToInitialValue = async () => {
       toast.update({ ...TOAST_SUCCESS() })
       const freshRules = await index.getRankingRules()
       reset(freshRules)
-      syncDisplay()
     },
     onCanceled: () =>
       toast.update({

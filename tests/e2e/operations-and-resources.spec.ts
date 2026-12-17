@@ -170,6 +170,58 @@ test.describe.serial('operational resources', () => {
     await waitForTask(((await deletion.json()) as { taskUid: number }).taskUid)
   })
 
+  test('tasks page follows the next cursor without duplicates and stops at the end', async ({ page }) => {
+    const task = (uid: number) => ({
+      uid,
+      batchUid: uid,
+      indexUid: null,
+      status: 'succeeded',
+      type: 'dumpCreation',
+      canceledBy: null,
+      details: { dumpUid: `${PREFIX}${uid}` },
+      error: null,
+      duration: 'PT0.001S',
+      enqueuedAt: '2026-01-01T00:00:00Z',
+      startedAt: '2026-01-01T00:00:00Z',
+      finishedAt: '2026-01-01T00:00:01Z',
+    })
+    const tasksPage = (from: number, next: number | null) => ({
+      results: Array.from({ length: from - (next ?? 0) }, (_, index) => task(from - index)),
+      total: 45,
+      limit: 20,
+      from,
+      next,
+    })
+    const pages = new Map([
+      [null, tasksPage(45, 25)],
+      ['25', tasksPage(25, 5)],
+      ['5', tasksPage(5, null)],
+    ])
+    const requestedFrom: Array<string | null> = []
+    await page.route(
+      (url) => url.origin === new URL(MEILI_URL).origin && url.pathname === '/tasks',
+      async (route) => {
+        const from = new URL(route.request().url()).searchParams.get('from')
+        requestedFrom.push(from)
+        await route.fulfill({ json: pages.get(from) ?? { results: [], total: 45, limit: 20, from: null, next: null } })
+      },
+    )
+
+    await page.goto('/tasks')
+    const uids = page.locator('tbody tr td:first-child')
+    await expect
+      .poll(async () => {
+        await uids.last().scrollIntoViewIfNeeded()
+        return uids.count()
+      })
+      .toBe(45)
+    await uids.last().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(500)
+
+    expect(requestedFrom).toEqual([null, '25', '5'])
+    expect((await uids.allTextContents()).map(Number)).toEqual(Array.from({ length: 45 }, (_, index) => 45 - index))
+  })
+
   test('dump creation produces only the expected dump task and preserves resources', async ({ page }) => {
     const taskIdsBefore = new Set((await listTasks()).map(({ uid }) => uid))
     const indexesBefore = await json<{ results: { uid: string }[] }>('/indexes?limit=1000')
@@ -235,23 +287,37 @@ test.describe.serial('operational resources', () => {
     await dialog.getByLabel('URL').fill('http://127.0.0.1:7701')
     await dialog.getByLabel('Search API key').fill('e2e-search-key')
     await dialog.getByLabel('Write API key').fill('e2e-write-key')
+    const remotePatch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/network'))
     await dialog.getByRole('button', { name: 'Submit' }).click()
 
+    // Meilisearch redacts remote API keys when reading /network, so check the keys in the request instead.
+    expect((await remotePatch).postDataJSON()).toEqual({
+      remotes: {
+        [remoteName]: { url: 'http://127.0.0.1:7701', searchApiKey: 'e2e-search-key', writeApiKey: 'e2e-write-key' },
+      },
+    })
     await expect
       .poll(async () => (await getNetwork()).remotes[remoteName])
-      .toMatchObject({
-        url: 'http://127.0.0.1:7701',
-        searchApiKey: 'e2e-search-key',
-        writeApiKey: 'e2e-write-key',
-      })
+      .toMatchObject({ url: 'http://127.0.0.1:7701' })
     const remoteRow = page.getByRole('row').filter({ hasText: remoteName })
     await expect(remoteRow).toContainText('http://127.0.0.1:7701')
+
+    // Keys read back are masked: editing only the URL must not send them, or the real keys would be overwritten.
+    await remoteRow.locator('button').first().click()
+    dialog = page.getByRole('dialog')
+    await dialog.getByLabel('URL').fill('http://127.0.0.1:7702')
+    const editPatch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/network'))
+    await dialog.getByRole('button', { name: 'Submit' }).click()
+    expect((await editPatch).postDataJSON()).toEqual({ remotes: { [remoteName]: { url: 'http://127.0.0.1:7702' } } })
+    await expect(remoteRow).toContainText('http://127.0.0.1:7702')
 
     await page.getByRole('button', { name: 'Add shard' }).click()
     dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name').fill(shardName)
+    // Enter picks the match without submitting the shard form.
     await dialog.locator('input[role="combobox"]').fill(remoteName)
-    await page.getByRole('option', { name: remoteName }).click()
+    await dialog.locator('input[role="combobox"]').press('Enter')
+    await expect(dialog.getByText(remoteName, { exact: true })).toBeVisible()
     await dialog.getByRole('button', { name: 'Submit' }).click()
     await expect.poll(async () => (await getNetwork()).shards[shardName]).toEqual({ remotes: [remoteName] })
     const shardRow = page.getByRole('row').filter({ hasText: shardName })
@@ -288,6 +354,7 @@ test.describe.serial('operational resources', () => {
     await expect.poll(async () => (await listWebhooks()).find((hook) => hook.url === url)).toBeTruthy()
     let hook = (await listWebhooks()).find((hook) => hook.url === url)!
     expect(hook.headers).toEqual({ 'X-Meiliweb-E2E': 'created' })
+    await expect(page.getByRole('dialog')).toBeHidden()
     let row = page.getByRole('row').filter({ hasText: url })
     await expect(row).toContainText('1 header')
 

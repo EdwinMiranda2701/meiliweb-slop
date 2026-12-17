@@ -1,111 +1,115 @@
 <template>
-  <div
-    ref="container"
-    @keydown.esc="hideOptions"
-    @keyup="({ code }) => ['ArrowUp', 'ArrowDown'].includes(code) && showOptions()">
-    <Combobox as="div" v-model="selectedKeys" multiple>
-      <slot name="label">
-        <ComboboxLabel class="block text-sm leading-5 font-medium text-gray-700 empty:hidden">
-          {{ label }}
-        </ComboboxLabel>
-      </slot>
+  <ComboboxRoot
+    ref="combobox"
+    v-model="selectedKeys"
+    v-model:open="open"
+    multiple
+    ignore-filter
+    open-on-focus
+    :reset-search-term-on-blur="false"
+    :reset-search-term-on-select="false"
+    @highlight="highlighted = $event?.value"
+    @leave="highlighted = undefined">
+    <slot name="label">
+      <label :for="inputId" class="block text-sm leading-5 font-medium text-gray-700 empty:hidden">
+        {{ label }}
+      </label>
+    </slot>
 
-      <div class="relative">
-        <span class="inline-block w-full">
-          <div
-            class="focus-within:border-primary-400 focus-within:ring-primary-500/20 relative min-h-10 w-full cursor-default rounded-lg border border-gray-300 bg-white py-2 pr-10 pl-3 text-left shadow-xs transition-colors focus-within:ring-2 focus-within:outline-none sm:text-sm sm:leading-5">
-            <span class="flex flex-wrap gap-2">
-              <span v-if="selectedKeys.length === 0" class="cursor-pointer p-0.5 empty:hidden" @click="focus">
-                <slot name="empty-state" />
-              </span>
-
-              <template v-if="!hideTags">
-                <span v-for="item in selectedItems" :key="uniqueKey(item)">
-                  <slot name="selected-items" v-bind="{ item, stringify, remove }">
-                    <span
-                      class="border-primary-200 bg-primary-50 text-primary-800 flex items-center gap-1 rounded-md border px-2 py-0.5">
-                      <span>{{ stringify(item) }}</span>
-                      <button role="button" @click="remove(item)">
-                        <XMarkIcon class="h-4 w-4" />
-                      </button>
-                    </span>
-                  </slot>
-                </span>
-              </template>
-
-              <ComboboxInput
-                ref="input"
-                autocomplete="off"
-                v-bind="inputAttrs"
-                class="grow border-none p-0 outline-none focus:ring-0"
-                @focus="showOptions"
-                @blur="onBlur($event.target)"
-                @change="onQueryChange($event.target.value)" />
+    <div class="relative">
+      <span class="inline-block w-full">
+        <div
+          class="focus-within:border-primary-400 focus-within:ring-primary-500/20 relative min-h-10 w-full cursor-default rounded-lg border border-gray-300 bg-white py-2 pr-10 pl-3 text-left shadow-xs transition-colors focus-within:ring-2 focus-within:outline-none sm:text-sm sm:leading-5">
+          <span class="flex flex-wrap gap-2">
+            <span v-if="selectedKeys.length === 0" class="cursor-pointer p-0.5 empty:hidden" @click="focus">
+              <slot name="empty-state" />
             </span>
 
-            <div class="absolute inset-y-0 right-0 flex items-center rounded-r-md px-2 focus:outline-none">
-              <button v-if="clearable" type="button" @click="clear">
-                <XMarkIcon v-if="0 !== selectedKeys.length" class="h-5 w-5 text-gray-300" aria-hidden="true" />
-              </button>
-              <button type="button" @click="toggle">
-                <ChevronUpDownIcon class="h-5 w-5 text-gray-400" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </span>
-
-        <div v-show="open" class="absolute z-20 mt-1 w-full rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
-          <ComboboxOptions
-            static
-            class="max-h-60 overflow-auto rounded-lg py-1 text-base leading-6 focus:outline-none sm:text-sm sm:leading-5">
-            <template v-if="availableItems.length > 0">
-              <ComboboxOption
-                v-for="item of availableItems"
-                :key="uniqueKey(item)"
-                v-slot="{ active, selected }"
-                :value="uniqueKey(item)"
-                :disabled="disabled.includes(uniqueKey(item))">
-                <slot v-bind="{ item, active, selected, stringify }">
-                  <li
-                    class="relative cursor-default rounded-lg py-2 pr-9 pl-3 select-none focus:outline-none"
-                    :class="active ? 'bg-primary-50 text-primary-900' : 'text-gray-900'">
-                    <span
-                      class="block"
-                      :class="{
-                        truncate: !active,
-                        'font-semibold': selected,
-                        'font-normal': !selected,
-                      }">
-                      {{ stringify(item) }}
-                    </span>
-                    <span
-                      v-if="selected"
-                      class="absolute inset-y-0 right-0 flex items-center pr-4"
-                      :class="{
-                        'text-primary-700': active,
-                        'text-primary-600': !active,
-                      }">
-                      <CheckIcon class="h-5 w-5" />
-                    </span>
-                  </li>
+            <template v-if="!hideTags">
+              <span v-for="item in selectedItems" :key="uniqueKey(item)">
+                <slot name="selected-items" v-bind="{ item, stringify, remove }">
+                  <span
+                    class="border-primary-200 bg-primary-50 text-primary-800 flex items-center gap-1 rounded-md border px-2 py-0.5">
+                    <span>{{ stringify(item) }}</span>
+                    <button type="button" @click="remove(item)">
+                      <XMarkIcon class="h-4 w-4" />
+                    </button>
+                  </span>
                 </slot>
-              </ComboboxOption>
+              </span>
             </template>
-            <slot v-else name="no-options">
-              <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">No options found.</li>
-            </slot>
-          </ComboboxOptions>
+
+            <ComboboxInput
+              :id="inputId"
+              ref="input"
+              v-model="query"
+              v-bind="inputAttrs"
+              class="grow border-none p-0 outline-none focus:ring-0"
+              @keydown.enter="open && $event.preventDefault()" />
+          </span>
+
+          <div class="absolute inset-y-0 right-0 flex items-center rounded-r-md px-2 focus:outline-none">
+            <button v-if="clearable" type="button" @click="clear">
+              <XMarkIcon v-if="0 !== selectedKeys.length" class="h-5 w-5 text-gray-300" aria-hidden="true" />
+            </button>
+            <ComboboxTrigger>
+              <ChevronUpDownIcon class="h-5 w-5 text-gray-400" aria-hidden="true" />
+            </ComboboxTrigger>
+          </div>
         </div>
-      </div>
-    </Combobox>
-  </div>
+      </span>
+
+      <ComboboxContent class="absolute z-20 mt-1 w-full rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
+        <ul
+          class="max-h-60 overflow-auto rounded-lg py-1 text-base leading-6 focus:outline-none sm:text-sm sm:leading-5">
+          <template v-if="availableItems.length > 0">
+            <ComboboxItem
+              v-for="item of availableItems"
+              :key="uniqueKey(item)"
+              v-slot="{ selected }"
+              :value="uniqueKey(item)"
+              :disabled="disabled.includes(uniqueKey(item))"
+              as-child>
+              <slot v-bind="{ item, active: highlighted === uniqueKey(item), selected, stringify }">
+                <li
+                  class="relative cursor-default rounded-lg py-2 pr-9 pl-3 select-none focus:outline-none"
+                  :class="highlighted === uniqueKey(item) ? 'bg-primary-50 text-primary-900' : 'text-gray-900'">
+                  <span
+                    class="block"
+                    :class="{
+                      truncate: highlighted !== uniqueKey(item),
+                      'font-semibold': selected,
+                      'font-normal': !selected,
+                    }">
+                    {{ stringify(item) }}
+                  </span>
+                  <span
+                    v-if="selected"
+                    class="absolute inset-y-0 right-0 flex items-center pr-4"
+                    :class="{
+                      'text-primary-700': highlighted === uniqueKey(item),
+                      'text-primary-600': highlighted !== uniqueKey(item),
+                    }">
+                    <CheckIcon class="h-5 w-5" />
+                  </span>
+                </li>
+              </slot>
+            </ComboboxItem>
+          </template>
+          <slot v-else name="no-options">
+            <li role="presentation" class="px-3 py-4 text-center text-sm text-gray-500 italic">No options found.</li>
+          </slot>
+        </ul>
+      </ComboboxContent>
+    </div>
+  </ComboboxRoot>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, toRefs, watch } from 'vue'
-import { Combobox, ComboboxInput, ComboboxLabel, ComboboxOption, ComboboxOptions } from '@headlessui/vue'
+import { computed, nextTick, onMounted, reactive, ref, toRefs, useId, useTemplateRef, watch } from 'vue'
+import { ComboboxContent, ComboboxInput, ComboboxItem, ComboboxRoot, ComboboxTrigger } from 'reka-ui'
 import { CheckIcon, ChevronUpDownIcon, XMarkIcon } from '@heroicons/vue/24/outline'
-import { get, onClickOutside, set, syncRef, templateRef } from '@vueuse/core'
+import { get, set, syncRef } from '@vueuse/core'
 
 // eslint-disable-next-line no-undef
 const emit = defineEmits(['update:modelValue', 'update:query', 'clear'])
@@ -170,7 +174,8 @@ const props = defineProps({
 })
 
 const open = ref(false)
-const toggle = () => set(open, !get(open))
+const highlighted = ref()
+const inputId = useId()
 const { items, excludeSelected, modelValue, query: inputQuery } = toRefs(props)
 const stringify = props.stringify ?? ((item) => item?.name ?? item ?? '')
 const uniqueKey = props.uniqueKey ?? ((item) => item?.id ?? item)
@@ -188,21 +193,8 @@ const filteredItems = computed(() =>
   get(items).filter((item) => !get(selectedKeys).map(uniqueKey).includes(uniqueKey(item))),
 )
 const availableItems = ref(get(items))
-const input = templateRef('input')
-const showOptions = () => set(open, true)
-const hideOptions = () => set(open, false)
+const input = useTemplateRef('input')
 const focus = () => get(input).$el.focus()
-
-function onQueryChange(value) {
-  set(query, value)
-  showOptions()
-}
-
-function onBlur(target) {
-  if ('' === target.value && '' !== get(query)) {
-    target.value = get(query)
-  }
-}
 
 async function clear() {
   set(selectedKeys, [])
@@ -221,9 +213,6 @@ async function remove(itemToRemove) {
   focus()
 }
 
-const container = templateRef('container')
-onClickOutside(container, () => hideOptions())
-
 watch(
   items,
   (items) => {
@@ -240,7 +229,7 @@ watch(selectedKeys, (ids, previousIds) => {
   emit('update:modelValue', ids)
   set(query, '')
 
-  if (props.autoHide && ids.length > previousIds.length) hideOptions()
+  if (props.autoHide && ids.length > previousIds.length) set(open, false)
 })
 watch(query, (query) => emit('update:query', query))
 watch(query, async (query) => {
@@ -249,7 +238,13 @@ watch(query, async (query) => {
 })
 watch(inputQuery, (value) => set(query, null != value ? `${value}` : ''))
 syncRef(items, availableItems, { direction: 'ltr' })
-watch(query, (query) => (get(input).$el.value = query))
-onMounted(() => nextTick().then(() => (get(input).$el.value = get(query))))
+// Filtering is async: highlight the first result once it has rendered.
+const combobox = useTemplateRef('combobox')
+watch(
+  availableItems,
+  (available) =>
+    open.value && available.length ? combobox.value.highlightFirstItem() : (highlighted.value = undefined),
+  { flush: 'post' },
+)
 onMounted(() => props.autofocus && focus())
 </script>

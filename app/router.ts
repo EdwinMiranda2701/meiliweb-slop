@@ -63,6 +63,18 @@ const routes: RouteRecordRaw[] = [
         props: true,
       },
       {
+        path: 'faceting',
+        name: 'indexes-indexUid-settings-faceting',
+        component: () => import('~/pages/indexes/[indexUid]/settings/faceting.vue'),
+        props: true,
+      },
+      {
+        path: 'localized-attributes',
+        name: 'indexes-indexUid-settings-localized-attributes',
+        component: () => import('~/pages/indexes/[indexUid]/settings/localized-attributes.vue'),
+        props: true,
+      },
+      {
         path: 'searchable-attributes',
         name: 'indexes-indexUid-settings-searchable-attributes',
         component: () => import('~/pages/indexes/[indexUid]/settings/searchable-attributes.vue'),
@@ -135,12 +147,6 @@ const routes: RouteRecordRaw[] = [
         props: true,
       },
       {
-        path: 'foreign-keys',
-        name: 'indexes-indexUid-settings-foreign-keys',
-        component: () => import('~/pages/indexes/[indexUid]/settings/foreign-keys.vue'),
-        props: true,
-      },
-      {
         path: 'local-settings',
         name: 'indexes-indexUid-settings-local-settings',
         component: () => import('~/pages/indexes/[indexUid]/settings/local-settings.vue'),
@@ -177,9 +183,9 @@ const routes: RouteRecordRaw[] = [
     component: () => import('~/pages/tasks/index.vue'),
   },
   {
-    path: '/network',
-    name: 'network',
-    component: () => import('~/pages/network/index.vue'),
+    path: '/tasks/batches',
+    name: 'tasks-batches',
+    component: () => import('~/pages/tasks/batches.vue'),
   },
   {
     path: '/backup',
@@ -208,11 +214,6 @@ const routes: RouteRecordRaw[] = [
     path: '/webhooks',
     name: 'webhooks',
     component: () => import('~/pages/webhooks/index.vue'),
-  },
-  {
-    path: '/experimental-features',
-    name: 'experimental-features',
-    component: () => import('~/pages/experimental-features.vue'),
   },
   {
     path: '/:pathMatch(.*)*',

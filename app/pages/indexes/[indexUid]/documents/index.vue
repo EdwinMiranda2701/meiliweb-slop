@@ -14,6 +14,9 @@
         v-model:show-ranking-score="showRankingScore"
         v-model:show-ranking-score-details="showRankingScoreDetails"
         v-model:show-performance-details="showPerformanceDetails"
+        v-model:raw-filter="rawFilter"
+        v-model:ranking-score-threshold="rankingScoreThreshold"
+        v-model:distinct-override="distinctOverride"
         :client="searchClient"
         :index-uid="index.uid"
         :sortable-attributes="sortableAttributes"
@@ -21,6 +24,7 @@
         :searchable-attributes="availableSearchableAttributes"
         :displayed-attributes="availableDisplayedAttributes"
         :compatible-embedders="compatibleEmbedders"
+        :all-embedder-names="allEmbedderNames"
         :embedder-inspection-failed="embedderInspectionFailed"
         :embedder-inspection-pending="embedderInspectionPending"
         :schema-inspection-failed="schemaInspectionFailed" />
@@ -171,6 +175,7 @@ const schemaInspectionFailed = 'rejected' === searchableSettled.status || 'rejec
 const embedderInspectionFailed = ref(false)
 const embedderInspectionPending = ref(true)
 const compatibleEmbedders = ref<string[]>([])
+const allEmbedderNames = ref<string[]>([])
 
 const local = useIndexLocalSettings(index.uid, {
   searchable: 'fulfilled' === searchableSettled.status ? availableSearchableAttributes : undefined,
@@ -202,6 +207,9 @@ if (
 
 const filterPanelOpen = ref(false)
 const appliedFilters = reactive(new AppliedFilters()) as AppliedFilters
+const rawFilter = ref('')
+const rankingScoreThreshold = ref<number | null>(null)
+const distinctOverride = ref('')
 const searchTerms = ref('')
 const { offset, totalItems, currentPage, previousPage, nextPage, lastPage } = usePagination(itemsPerPage)
 const hits = ref<Array<Record<string, unknown>>>([])
@@ -218,12 +226,16 @@ let searchReady = false
 const buildSearchParams = (): SearchParams => {
   const params: SearchParams = { limit: itemsPerPage.value, offset: offset.value }
   if (appliedSort.value.length) params.sort = [...appliedSort.value]
-  const filter = `${appliedFilters}`
-  if (filter) params.filter = filter
+  const facetFilter = `${appliedFilters}`.trim()
+  const manualFilter = rawFilter.value.trim()
+  if (facetFilter && manualFilter) params.filter = `(${facetFilter}) AND (${manualFilter})`
+  else if (facetFilter || manualFilter) params.filter = facetFilter || manualFilter
   if (facets.value.length) params.facets = [...facets.value]
   if ('last' !== matchingStrategy.value) params.matchingStrategy = matchingStrategy.value
   if (attributesToSearchOn.value.length) params.attributesToSearchOn = [...attributesToSearchOn.value]
   if (attributesToRetrieve.value.length) params.attributesToRetrieve = [...attributesToRetrieve.value]
+  if (rankingScoreThreshold.value !== null) params.rankingScoreThreshold = rankingScoreThreshold.value
+  if (distinctOverride.value.trim()) params.distinct = distinctOverride.value.trim()
   if (showRankingScore.value) params.showRankingScore = true
   if (showRankingScoreDetails.value) params.showRankingScoreDetails = true
   if (showPerformanceDetails.value) params.showPerformanceDetails = true
@@ -291,6 +303,9 @@ watch(
     showRankingScore,
     showRankingScoreDetails,
     showPerformanceDetails,
+    rawFilter,
+    rankingScoreThreshold,
+    distinctOverride,
     searchMode,
   ],
   resetAndSearch,
@@ -330,6 +345,10 @@ const inspectEmbedders = async () => {
     const result = await embeddersRequest
     if ('rejected' === result.status) throw result.reason
     const embedders: Embedders = result.value
+    allEmbedderNames.value = Object.entries(embedders ?? {})
+      .filter(([, value]) => value !== null)
+      .map(([name]) => name)
+      .sort((a, b) => a.localeCompare(b))
     compatibleEmbedders.value = Object.entries(embedders ?? {})
       .filter(([, value]) => isTextSearchCapableEmbedder(value))
       .map(([name]) => name)
@@ -370,10 +389,13 @@ const documentViews: Record<'documents' | 'table' | 'map', Component> = {
   map: DocumentsAsMap,
 }
 const MainComponent = computed(() => documentViews[viewMode.value])
-const requestHasFilters = computed(() => Boolean(searchTerms.value || `${appliedFilters}`))
+const requestHasFilters = computed(() => Boolean(searchTerms.value || `${appliedFilters}` || rawFilter.value.trim()))
 const hasCustomOptions = computed(() =>
   Boolean(
     appliedFilters.length ||
+    rawFilter.value.trim() ||
+    rankingScoreThreshold.value !== null ||
+    distinctOverride.value.trim() ||
     appliedSort.value.length ||
     facets.value.length ||
     'keyword' !== searchMode.value ||

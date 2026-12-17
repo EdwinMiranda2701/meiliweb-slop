@@ -6,6 +6,11 @@ declare module 'jwt-encode' {
 declare module '@fontsource-variable/dm-sans'
 declare module 'leaflet'
 
+declare module 'file-size' {
+  const filesize: (bytes: number) => { human: () => string }
+  export default filesize
+}
+
 declare module 'sortablejs' {
   type SortableEvent = { item: HTMLElement; from: HTMLElement; oldIndex: number; newIndex: number }
   type Handler = (event: SortableEvent) => void

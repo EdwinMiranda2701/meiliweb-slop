@@ -64,7 +64,7 @@ useHead({
 @config '../tailwind.config.js';
 @import 'tailwindcss';
 
-@layer components {
+@layer utilities {
   .form-input,
   .form-select,
   .form-textarea,
@@ -74,7 +74,7 @@ useHead({
   .form-input,
   .form-select,
   .form-textarea {
-    @apply min-h-10 rounded-lg;
+    @apply min-h-10 rounded-lg text-sm;
   }
   .form-checkbox {
     @apply text-primary-600 size-4 rounded-sm;

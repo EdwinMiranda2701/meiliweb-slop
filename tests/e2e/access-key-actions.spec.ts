@@ -13,6 +13,7 @@ const ACTION_GROUPS = {
   Indexes: ['indexes.get', 'indexes.create', 'indexes.update', 'indexes.delete', 'indexes.swap', 'indexes.compact'],
   Tasks: ['tasks.get', 'tasks.cancel', 'tasks.delete'],
   Keys: ['keys.get', 'keys.create', 'keys.update', 'keys.delete'],
+  Webhooks: ['webhooks.get', 'webhooks.create', 'webhooks.update', 'webhooks.delete'],
   Settings: ['settings.get', 'settings.update'],
   Metadata: ['fields.post'],
   'Misc.': ['version', 'stats.get', 'dumps.create', 'snapshots.create'],
@@ -124,7 +125,7 @@ test('permission presets and group toggles select the exact exposed actions', as
   expect(results.find(({ name }) => name === adminName)).toMatchObject({ actions: ['*'], indexes: ['*'] })
 })
 
-test('all 24 exposed actions survive the create and list round trip', async ({ page }) => {
+test('all 28 exposed actions survive the create and list round trip', async ({ page }) => {
   const name = `${TEST_KEY_PREFIX}${Date.now()}`
   const description = 'Exercises every permission exposed by Meiliweb'
 
@@ -189,4 +190,31 @@ test('revoke can be canceled and then confirmed', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm' }).click()
   await expect(row).toBeHidden()
   expect((await meili.get(`/keys/${uid}`)).status()).toBe(404)
+})
+
+test('key name and description can be updated from the list', async ({ page }) => {
+  const initialName = `${TEST_KEY_PREFIX}edit-${Date.now()}`
+  const updatedName = `${initialName}-renamed`
+  const updatedDescription = 'Updated description via E2E'
+  const creation = await meili.post('/keys', {
+    data: { name: initialName, description: 'Initial', actions: ['search'], indexes: ['*'], expiresAt: null },
+  })
+  expect(creation.status()).toBe(201)
+  const { uid } = (await creation.json()) as ApiKey
+
+  await page.goto('/keys')
+  const row = page.getByRole('row').filter({ hasText: initialName })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('menuitem').getByText('Edit details').click()
+
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill(updatedName)
+  await dialog.getByLabel('Description').fill(updatedDescription)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('row').filter({ hasText: updatedName })).toContainText(updatedDescription)
+  const updated = (await (await meili.get(`/keys/${uid}`)).json()) as ApiKey
+  expect(updated).toMatchObject({ name: updatedName, description: updatedDescription })
 })

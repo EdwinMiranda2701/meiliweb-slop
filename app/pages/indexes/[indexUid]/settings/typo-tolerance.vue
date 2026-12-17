@@ -16,7 +16,7 @@
       <Label :for="id" class="flex items-center gap-2">
         <span>Enable Typo Tolerance</span>
       </Label>
-      <input v-model="typoTolerance!.enabled" autocomplete="off" type="checkbox" />
+      <input :id v-model="typoTolerance!.enabled" autocomplete="off" type="checkbox" class="form-checkbox" />
     </UniqueId>
 
     <UniqueId as="section" v-slot="{ id }" class="flex items-center justify-between gap-2">
@@ -57,7 +57,7 @@
 
     <UniqueId v-if="satisfiesVersion('^1.15')" v-slot="{ id }" as="div" class="col-span-8">
       <Label :for="id">Disable on numbers</Label>
-      <input v-model="typoTolerance!.disableOnNumbers" autocomplete="off" type="checkbox" />
+      <input :id v-model="typoTolerance!.disableOnNumbers" autocomplete="off" type="checkbox" class="form-checkbox" />
     </UniqueId>
 
     <footer class="flex flex-col items-center justify-between sm:flex-row">

@@ -272,3 +272,92 @@ test('duplicates, renames, and deletes an index without altering its source', as
   expect(await (await meili.get(`/indexes/${source}/settings`)).json()).toEqual(sourceSettings)
   await expectProtectedIndexesUnchanged()
 })
+
+test('configures v1.60 word position, faceting sampledCount, localized attributes, and embedders + template renderer', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  const uid = `${TEST_PREFIX}v160-${Date.now()}`
+  await createIndex(uid, [
+    { id: 1, title: 'Meilisearch 1.60', category: 'search', _vectors: { default: [0.1, 0.2, 0.3] } },
+  ])
+
+  // Indexes page surfaces v1.53+ indexSize / usedIndexSize and usedDatabaseSize.
+  await page.goto('/indexes')
+  const indexRow = page.getByRole('row').filter({ hasText: uid })
+  await expect(indexRow).toContainText('used')
+  await expect(page.getByText(/\bused\b/).first()).toBeVisible()
+
+  // Word position setting (v1.58).
+  await page.goto(`/indexes/${uid}/settings/general-settings`)
+  await page.getByLabel('Word Position').selectOption('false')
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('Word Position') })
+    .getByRole('button', { name: 'Submit' })
+    .click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect
+    .poll(async () => (await meili.get(`/indexes/${uid}/settings/word-position`)).json())
+    .toEqual({ enabled: false })
+
+  // Faceting with sampledCount (v1.56).
+  await page.goto(`/indexes/${uid}/settings/faceting`)
+  await page.getByLabel('Max values per facet').fill('50')
+  await page.locator('tbody select').first().selectOption('sampledCount')
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect
+    .poll(async () => (await meili.get(`/indexes/${uid}/settings/faceting`)).json())
+    .toEqual({ maxValuesPerFacet: 50, sortFacetValuesBy: { '*': 'sampledCount' } })
+
+  // Localized attributes (stable) rejects incomplete rows before saving valid rules.
+  await page.goto(`/indexes/${uid}/settings/localized-attributes`)
+  await page.getByRole('button', { name: 'Add rule' }).click()
+  await page.getByPlaceholder('e.g. title_jp, description_*').fill('title')
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(
+    page.getByText('Every localized attribute rule must include both attribute patterns and locales.'),
+  ).toBeVisible()
+  await page.getByPlaceholder('e.g. jpn, eng').fill('eng')
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect
+    .poll(async () => (await meili.get(`/indexes/${uid}/settings/localized-attributes`)).json())
+    .toEqual([{ attributePatterns: ['title'], locales: ['eng'] }])
+
+  // Embedders userProvided CRUD + stable /render-template preview (v1.60).
+  await page.goto(`/indexes/${uid}/settings/embedders`)
+  await page.getByRole('button', { name: 'Add embedder' }).click()
+  await page.getByLabel(/^Source/).selectOption('userProvided')
+  await page.getByLabel('Dimensions').fill('3')
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect
+    .poll(async () => (await meili.get(`/indexes/${uid}/settings/embedders`)).json())
+    .toMatchObject({ default: { source: 'userProvided', dimensions: 3 } })
+
+  // Test stable /render-template against the real index document.
+  await page.getByLabel('Input document').selectOption('index')
+  await page.getByLabel('Document ID').fill('1')
+  await page.getByRole('button', { name: 'Render template' }).click()
+  await expect(page.getByText("Document 'Meilisearch 1.60'")).toBeVisible()
+
+  // Vector diagnostic preset sends v1.60 stable _vectors filter in search options.
+  await page.goto(`/indexes/${uid}/documents`)
+  await page.getByRole('button', { name: 'Open search options' }).click()
+  const vectorFilterRequest = page.waitForRequest(
+    (req) =>
+      req.url().endsWith(`/indexes/${uid}/search`) &&
+      req.postDataJSON()?.filter === '_vectors.default.renderingError EXISTS',
+  )
+  await page.getByRole('button', { name: 'default: render error' }).click()
+  await vectorFilterRequest
+
+  // Remove embedder works via Remove button + Submit.
+  await page.goto(`/indexes/${uid}/settings/embedders`)
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect.poll(async () => (await meili.get(`/indexes/${uid}/settings/embedders`)).json()).toEqual({})
+})

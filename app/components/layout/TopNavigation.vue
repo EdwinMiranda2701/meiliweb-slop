@@ -120,14 +120,8 @@ const navigation = reactive([
   { name: 'Indexes', href: '/indexes', current: computed(() => String(route.name ?? '').startsWith('indexes')) },
   { name: 'Access Keys', href: '/keys', current: computed(() => String(route.name ?? '').startsWith('keys')) },
   { name: 'Tasks', href: '/tasks', current: computed(() => String(route.name ?? '').startsWith('tasks')) },
-  { name: 'Network', href: '/network', current: computed(() => String(route.name ?? '').startsWith('network')) },
   { name: 'Backup', href: '/backup/dumps', current: computed(() => String(route.name ?? '').startsWith('backup')) },
   { name: 'Webhooks', href: '/webhooks', current: computed(() => String(route.name ?? '').startsWith('webhooks')) },
-  {
-    name: 'Experimental',
-    href: '/experimental-features',
-    current: computed(() => String(route.name ?? '').startsWith('experimental-features')),
-  },
 ])
 
 const { credentials, records, switchInstance, removeInstance: doRemoveInstance } = safeToRefs(useCredentials())

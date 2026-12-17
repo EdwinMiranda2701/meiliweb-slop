@@ -500,7 +500,6 @@ declare module 'vue' {
     readonly getFilterableAttributePatterns: UnwrapRef<typeof import('./utils/filterable-attributes')['getFilterableAttributePatterns']>
     readonly getters: UnwrapRef<typeof import('./stores/version')['getters']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
-    readonly humanize: UnwrapRef<typeof import('./utils/humanize')['humanize']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>

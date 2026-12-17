@@ -16,8 +16,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const classes = computed(() => {
   const classes = [
+    'min-h-10',
     'bg-white',
     'text-sm',
+    'text-gray-900',
     'transition-colors',
     'focus:outline-none',
     'focus:border-primary-400',
@@ -30,7 +32,7 @@ const classes = computed(() => {
   ]
 
   if (!props.noBorder) classes.push('border', 'border-gray-300', 'shadow-xs')
-  if (!props.noPadding) classes.push('px-2', 'py-1.5')
+  if (!props.noPadding) classes.push('px-3', 'py-2')
   if (!props.noRounded) classes.push('rounded-lg')
 
   return classes

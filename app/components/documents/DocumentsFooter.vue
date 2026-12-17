@@ -15,8 +15,11 @@
         class="absolute right-4 bottom-12 z-10 max-h-80 max-w-xl overflow-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl"
         >{{ structuredPerformanceDetails }}</pre>
     </details>
-    <UniqueId as="div" v-slot="{ id }" class="inline-flex items-center gap-1">
-      <select :id="id" v-model="itemsPerPage">
+    <UniqueId as="div" v-slot="{ id }" class="inline-flex items-center gap-1.5">
+      <select
+        :id="id"
+        v-model="itemsPerPage"
+        class="focus:border-primary-400 focus:ring-primary-500/20 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-800 shadow-xs focus:ring-2 focus:outline-none">
         <option :value="1">1</option>
         <option :value="10">10</option>
         <option :value="20">20</option>

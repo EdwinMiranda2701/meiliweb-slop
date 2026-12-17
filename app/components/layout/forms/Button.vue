@@ -27,7 +27,7 @@ import match from 'match-operator'
 type Props = {
   as?: string | Component
   type?: 'submit' | 'reset' | 'button' | undefined
-  theme?: 'primary' | 'secondary'
+  theme?: 'primary' | 'secondary' | 'danger'
   icon?: string
   iconOnRight?: boolean
   loading?: boolean
@@ -52,6 +52,7 @@ const themeClasses = computed(() => {
   const classes = []
   const primary = 'primary' === props.theme || (!props.theme && 'submit' === props.type)
   const secondary = 'secondary' === props.theme || (!props.theme && 'reset' === props.type)
+  const danger = 'danger' === props.theme
 
   if (!props.noBorder) classes.push('border')
   if (!props.noPadding) classes.push(...('small' === props.size ? ['h-8', 'px-2.5'] : ['h-10', 'px-4']))
@@ -69,8 +70,18 @@ const themeClasses = computed(() => {
       'active:bg-primary-800',
       'disabled:hover:bg-primary-600',
     )
-  }
-  if (secondary || (!primary && !props.noBorder)) {
+  } else if (danger) {
+    classes.push(
+      'text-white',
+      'bg-red-600',
+      'border-red-600',
+      'shadow-xs',
+      'focus-visible:ring-red-500',
+      'hover:bg-red-700',
+      'active:bg-red-800',
+      'disabled:hover:bg-red-600',
+    )
+  } else if (secondary || !props.noBorder) {
     classes.push(
       'border-gray-300',
       'bg-white',
@@ -81,7 +92,7 @@ const themeClasses = computed(() => {
       'enabled:hover:bg-gray-50',
       'enabled:active:bg-gray-100',
     )
-  } else if (!primary) {
+  } else {
     classes.push('focus-visible:ring-primary-500')
   }
 

@@ -21,16 +21,7 @@ type Webhook = {
   isEditable: boolean
 }
 
-type Network = {
-  self: string | null
-  leader: string | null
-  remotes: Record<string, { url: string; searchApiKey: string | null; writeApiKey: string | null; status?: string }>
-  shards: Record<string, { remotes: string[] }>
-}
-
 let meili: APIRequestContext
-let networkWasEnabled = false
-let initialNetwork: Network
 
 const login = async (page: Page) => {
   await page.goto('/login')
@@ -58,20 +49,6 @@ const waitForTask = async (uid: number) => {
 
 const listWebhooks = async () => (await json<{ results: Webhook[] }>('/webhooks')).results
 
-const normalizedNetwork = ({ self, leader, remotes, shards }: Network): Network => ({
-  self: self ?? null,
-  leader: leader ?? null,
-  remotes: remotes ?? {},
-  shards: shards ?? {},
-})
-
-const getNetwork = async () => normalizedNetwork(await json<Network>('/network'))
-
-const patchNetwork = async (data: object) => {
-  const response = await meili.patch('/network', { data })
-  expect(response.ok(), `PATCH /network failed: ${await response.text()}`).toBeTruthy()
-}
-
 const deletePrefixedWebhooks = async () => {
   const hooks = await listWebhooks()
   await Promise.all(
@@ -84,23 +61,6 @@ const deletePrefixedWebhooks = async () => {
   )
 }
 
-const deletePrefixedNetworkEntries = async () => {
-  const current = await getNetwork()
-  const shards = Object.fromEntries(
-    Object.keys(current.shards)
-      .filter((name) => name.startsWith(PREFIX))
-      .map((name) => [name, null]),
-  )
-  if (Object.keys(shards).length) await patchNetwork({ shards })
-
-  const remotes = Object.fromEntries(
-    Object.keys(current.remotes)
-      .filter((name) => name.startsWith(PREFIX))
-      .map((name) => [name, null]),
-  )
-  if (Object.keys(remotes).length) await patchNetwork({ remotes })
-}
-
 test.describe.serial('operational resources', () => {
   test.beforeAll(async () => {
     meili = await request.newContext({
@@ -108,39 +68,20 @@ test.describe.serial('operational resources', () => {
       extraHTTPHeaders: { Authorization: `Bearer ${MASTER_KEY}` },
     })
     expect((await meili.get('/health')).ok(), `Meilisearch is not ready at ${MEILI_URL}`).toBeTruthy()
-
-    const features = await json<{ network: boolean }>('/experimental-features')
-    networkWasEnabled = features.network
-    if (!networkWasEnabled) {
-      const enable = await meili.patch('/experimental-features', { data: { network: true } })
-      expect(enable.ok(), `Could not enable the network feature: ${await enable.text()}`).toBeTruthy()
-    }
-
-    await deletePrefixedNetworkEntries()
     await deletePrefixedWebhooks()
-    initialNetwork = await getNetwork()
   })
 
   test.afterAll(async () => {
     try {
-      await deletePrefixedNetworkEntries()
       await deletePrefixedWebhooks()
-      expect(await getNetwork()).toEqual(initialNetwork)
     } finally {
-      try {
-        if (!networkWasEnabled) {
-          const restore = await meili.patch('/experimental-features', { data: { network: false } })
-          expect(restore.ok(), `Could not restore the network feature: ${await restore.text()}`).toBeTruthy()
-        }
-      } finally {
-        await meili.dispose()
-      }
+      await meili.dispose()
     }
   })
 
   test.beforeEach(async ({ page }) => login(page))
 
-  test('tasks page shows the exact index operation without changing other indexes', async ({ page }) => {
+  test('tasks page filters, inspects details, and switches to batches', async ({ page }) => {
     const uid = `${PREFIX}task-${Date.now()}`
     const indexesBefore = await json<{ results: { uid: string }[] }>('/indexes?limit=1000')
 
@@ -155,10 +96,19 @@ test.describe.serial('operational resources', () => {
 
     await page.goto('/tasks')
     await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible()
+    await page.getByLabel('Index UID').fill(uid)
     const row = page.getByRole('row').filter({ hasText: uid })
     await expect(row).toContainText('Index creation')
     await expect(row).toContainText('succeeded')
     await expect(row.getByRole('link', { name: uid })).toHaveAttribute('href', `/indexes/${uid}/documents`)
+
+    await row.getByRole('button', { name: 'Details' }).click()
+    await expect(page.getByRole('dialog')).toContainText(`Task #${creationTask.taskUid}`)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('link', { name: 'Batches' }).click()
+    await expect(page).toHaveURL(/\/tasks\/batches$/)
+    await expect(page.getByRole('table')).toBeVisible()
 
     const indexesAfter = await json<{ results: { uid: string }[] }>('/indexes?limit=1000')
     expect(indexesAfter.results.map(({ uid }) => uid).sort()).toEqual(
@@ -226,7 +176,6 @@ test.describe.serial('operational resources', () => {
     const taskIdsBefore = new Set((await listTasks()).map(({ uid }) => uid))
     const indexesBefore = await json<{ results: { uid: string }[] }>('/indexes?limit=1000')
     const webhooksBefore = await listWebhooks()
-    const networkBefore = await getNetwork()
 
     await page.goto('/backup/dumps')
     await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
@@ -245,14 +194,12 @@ test.describe.serial('operational resources', () => {
 
     expect(await json('/indexes?limit=1000')).toEqual(indexesBefore)
     expect(await listWebhooks()).toEqual(webhooksBefore)
-    expect(await getNetwork()).toEqual(networkBefore)
   })
 
   test('snapshot creation produces only the expected snapshot task and preserves resources', async ({ page }) => {
     const taskIdsBefore = new Set((await listTasks()).map(({ uid }) => uid))
     const indexesBefore = await json<{ results: { uid: string }[] }>('/indexes?limit=1000')
     const webhooksBefore = await listWebhooks()
-    const networkBefore = await getNetwork()
 
     await page.goto('/backup/snapshots')
     await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
@@ -271,71 +218,6 @@ test.describe.serial('operational resources', () => {
 
     expect(await json('/indexes?limit=1000')).toEqual(indexesBefore)
     expect(await listWebhooks()).toEqual(webhooksBefore)
-    expect(await getNetwork()).toEqual(networkBefore)
-  })
-
-  test('network remote and shard CRUD leaves the original topology unchanged', async ({ page }) => {
-    const networkBefore = await getNetwork()
-    const remoteName = `${PREFIX}remote-${Date.now()}`
-    const shardName = `${PREFIX}shard-${Date.now()}`
-
-    await page.goto('/network')
-    await expect(page.getByRole('heading', { name: 'Network', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Add remote' }).click()
-    let dialog = page.getByRole('dialog')
-    await dialog.getByLabel('Name').fill(remoteName)
-    await dialog.getByLabel('URL').fill('http://127.0.0.1:7701')
-    await dialog.getByLabel('Search API key').fill('e2e-search-key')
-    await dialog.getByLabel('Write API key').fill('e2e-write-key')
-    const remotePatch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/network'))
-    await dialog.getByRole('button', { name: 'Submit' }).click()
-
-    // Meilisearch redacts remote API keys when reading /network, so check the keys in the request instead.
-    expect((await remotePatch).postDataJSON()).toEqual({
-      remotes: {
-        [remoteName]: { url: 'http://127.0.0.1:7701', searchApiKey: 'e2e-search-key', writeApiKey: 'e2e-write-key' },
-      },
-    })
-    await expect
-      .poll(async () => (await getNetwork()).remotes[remoteName])
-      .toMatchObject({ url: 'http://127.0.0.1:7701' })
-    const remoteRow = page.getByRole('row').filter({ hasText: remoteName })
-    await expect(remoteRow).toContainText('http://127.0.0.1:7701')
-
-    // Keys read back are masked: editing only the URL must not send them, or the real keys would be overwritten.
-    await remoteRow.locator('button').first().click()
-    dialog = page.getByRole('dialog')
-    await dialog.getByLabel('URL').fill('http://127.0.0.1:7702')
-    const editPatch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/network'))
-    await dialog.getByRole('button', { name: 'Submit' }).click()
-    expect((await editPatch).postDataJSON()).toEqual({ remotes: { [remoteName]: { url: 'http://127.0.0.1:7702' } } })
-    await expect(remoteRow).toContainText('http://127.0.0.1:7702')
-
-    await page.getByRole('button', { name: 'Add shard' }).click()
-    dialog = page.getByRole('dialog')
-    await dialog.getByLabel('Name').fill(shardName)
-    // Enter picks the match without submitting the shard form.
-    await dialog.locator('input[role="combobox"]').fill(remoteName)
-    await dialog.locator('input[role="combobox"]').press('Enter')
-    await expect(dialog.getByText(remoteName, { exact: true })).toBeVisible()
-    await dialog.getByRole('button', { name: 'Submit' }).click()
-    await expect.poll(async () => (await getNetwork()).shards[shardName]).toEqual({ remotes: [remoteName] })
-    const shardRow = page.getByRole('row').filter({ hasText: shardName })
-    await expect(shardRow).toContainText(remoteName)
-
-    await shardRow.locator('button').last().click()
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    await expect(page.getByRole('button', { name: 'Confirm' })).toBeHidden()
-    expect((await getNetwork()).shards[shardName]).toEqual({ remotes: [remoteName] })
-
-    await shardRow.locator('button').last().click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
-    await expect.poll(async () => (await getNetwork()).shards[shardName]).toBeUndefined()
-
-    await remoteRow.locator('button').last().click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
-    await expect.poll(async () => (await getNetwork()).remotes[remoteName]).toBeUndefined()
-    expect(await getNetwork()).toEqual(networkBefore)
   })
 
   test('webhook create, update, and delete round trip preserves every other webhook', async ({ page }) => {

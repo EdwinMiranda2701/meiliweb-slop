@@ -78,9 +78,56 @@
       <p v-if="schemaInspectionFailed" class="text-sm text-amber-700">
         Some attribute settings could not be inspected. Available controls use only settings this key can read.
       </p>
+      <div class="space-y-1">
+        <Label for="ranking-score-threshold">Ranking score threshold</Label>
+        <input
+          id="ranking-score-threshold"
+          v-model="rankingScoreThresholdInput"
+          type="number"
+          min="0"
+          max="1"
+          step="0.05"
+          placeholder="None"
+          class="form-input w-full text-sm" />
+      </div>
+      <div class="space-y-1">
+        <Label for="distinct-override">Distinct attribute override</Label>
+        <input
+          id="distinct-override"
+          v-model.trim="distinctOverride"
+          type="text"
+          placeholder="Index default"
+          class="form-input w-full text-sm" />
+      </div>
       <Toggle v-model="showRankingScore" label="Show ranking score" />
       <Toggle v-model="showRankingScoreDetails" label="Show ranking-score details" />
       <Toggle v-model="showPerformanceDetails" label="Show performance details" />
+    </section>
+
+    <section class="space-y-3 px-4 py-6 sm:px-6">
+      <h3 class="text-md font-medium">Filter expression</h3>
+      <div class="space-y-1">
+        <Label for="raw-filter-expression">Meilisearch filter</Label>
+        <Textarea
+          id="raw-filter-expression"
+          v-model="rawFilter"
+          rows="2"
+          class="w-full font-mono text-xs"
+          placeholder="e.g. price > 10 AND _vectors EXISTS" />
+      </div>
+      <div v-if="vectorFilterPresets.length > 0" class="space-y-1.5">
+        <p class="text-xs font-medium text-gray-500">Vector diagnostics (v1.60+)</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="preset of vectorFilterPresets"
+            :key="preset.expression"
+            type="button"
+            class="rounded-md border border-gray-200 bg-gray-50 px-2 py-1 font-mono text-[11px] text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+            @click="applyVectorPreset(preset.expression)">
+            {{ preset.label }}
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="space-y-2 px-4 pb-6 sm:px-6">
@@ -161,6 +208,7 @@ import Select from '~/components/layout/forms/Select.vue'
 import Label from '~/components/layout/forms/Label.vue'
 import humanizeString from 'humanize-string'
 import Toggle from '~/components/layout/forms/Toggle.vue'
+import Textarea from '~/components/layout/forms/Textarea.vue'
 import Alert from '~/components/layout/Alert.vue'
 import type { MatchingStrategy, SearchMode } from '~/composables'
 
@@ -172,6 +220,7 @@ type Props = {
   searchableAttributes: string[]
   displayedAttributes: string[]
   compatibleEmbedders: string[]
+  allEmbedderNames: string[]
   embedderInspectionFailed: boolean
   embedderInspectionPending: boolean
   schemaInspectionFailed: boolean
@@ -189,6 +238,36 @@ const attributesToRetrieve = defineModel<string[]>('attributesToRetrieve', { req
 const showRankingScore = defineModel<boolean>('showRankingScore', { required: true })
 const showRankingScoreDetails = defineModel<boolean>('showRankingScoreDetails', { required: true })
 const showPerformanceDetails = defineModel<boolean>('showPerformanceDetails', { required: true })
+const rawFilter = defineModel<string>('rawFilter', { default: '' })
+const rankingScoreThreshold = defineModel<number | null>('rankingScoreThreshold', { default: null })
+const distinctOverride = defineModel<string>('distinctOverride', { default: '' })
+
+const rankingScoreThresholdInput = computed({
+  get: () => (rankingScoreThreshold.value === null ? '' : String(rankingScoreThreshold.value)),
+  set: (value: string) => {
+    if (value === '') {
+      rankingScoreThreshold.value = null
+      return
+    }
+    const parsed = Number(value)
+    rankingScoreThreshold.value = Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : null
+  },
+})
+
+const vectorFilterPresets = computed(() => {
+  if (props.allEmbedderNames.length === 0) return []
+  const target = searchEmbedder.value || props.allEmbedderNames[0]
+  return [
+    { label: '_vectors EXISTS', expression: '_vectors EXISTS' },
+    { label: `${target}: missing`, expression: `_vectors.${target} NOT EXISTS` },
+    { label: `${target}: render error`, expression: `_vectors.${target}.renderingError EXISTS` },
+    { label: `${target}: embed error`, expression: `_vectors.${target}.embeddingError EXISTS` },
+  ]
+})
+
+const applyVectorPreset = (expression: string) => {
+  rawFilter.value = expression
+}
 const searchModes: Array<{ value: SearchMode; label: string }> = [
   { value: 'keyword', label: 'Keyword' },
   { value: 'semantic', label: 'Semantic' },

@@ -5,18 +5,28 @@
         <Icon name="pajamas:documents" />
       </RouterLink>
     </template>
-    <div class="grid grid-cols-12 gap-4">
-      <menu class="col-span-3 mb-12 space-y-3">
-        <li
-          v-for="{ href, text, current } of navigation"
-          class="block w-full rounded-lg shadow-md"
-          :class="current ? 'bg-primary-600 text-white' : 'bg-gray-50 hover:bg-gray-100'">
-          <RouterLink :to="href" class="block size-full px-2 py-2.5 text-sm">
-            {{ text }}
-          </RouterLink>
-        </li>
-      </menu>
-      <div class="col-span-9 mb-12">
+    <div class="grid grid-cols-12 gap-6">
+      <nav aria-label="Index settings" class="col-span-12 mb-6 space-y-5 lg:col-span-3 lg:mb-12">
+        <div v-for="section of navigationSections" :key="section.label" class="space-y-1">
+          <h2 class="px-2.5 text-xs font-semibold tracking-wider text-gray-500 uppercase">{{ section.label }}</h2>
+          <ul class="space-y-0.5">
+            <li v-for="item of section.items" :key="item.href">
+              <RouterLink
+                :to="item.href"
+                class="block rounded-lg px-2.5 py-2 text-sm font-medium transition-colors"
+                :class="
+                  item.current
+                    ? 'bg-primary-50 text-primary-800 ring-primary-100 ring-1'
+                    : 'text-gray-700 hover:bg-gray-100 hover:text-gray-950'
+                "
+                :aria-current="item.current ? 'page' : undefined">
+                {{ item.text }}
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <div class="col-span-12 mb-12 lg:col-span-9">
         <RouterView :index-uid="index.uid" />
       </div>
     </div>
@@ -24,106 +34,63 @@
 </template>
 
 <script setup lang="ts">
+import humanizeString from 'humanize-string'
 import { RouterLink, RouterView } from 'vue-router'
 import { useMeiliClient } from '~/composables'
 import { tryOrThrow } from '~/utils'
-import humanizeString from 'humanize-string'
+
 const route = useRoute()
 const indexUid = route.params.indexUid
 const meili = useMeiliClient()
 const index = await tryOrThrow(() => meili.getIndex(indexUid as string))
 
-type NavigationItem = {
-  href: string
-  text: string
-  current: boolean
-}
+const item = (slug: string, text: string) => ({
+  href: `/indexes/${index.uid}/settings/${slug}`,
+  current: computed(() => `indexes-indexUid-settings-${slug}` === route.name),
+  text,
+})
 
-const navigation: Array<NavigationItem> = reactive([
+const navigationSections = reactive([
   {
-    href: `/indexes/${index.uid}/settings/general-settings`,
-    current: computed(() => 'indexes-indexUid-settings-general-settings' === route.name),
-    text: 'General',
+    label: 'General',
+    items: [item('general-settings', 'General'), item('import-documents', 'Import documents')],
   },
   {
-    href: `/indexes/${index.uid}/settings/import-documents`,
-    current: computed(() => 'indexes-indexUid-settings-import-documents' === route.name),
-    text: 'Import documents',
+    label: 'Attributes & Fields',
+    items: [
+      item('filterable-attributes', 'Filterable Attributes'),
+      item('searchable-attributes', 'Searchable Attributes'),
+      item('sortable-attributes', 'Sortable Attributes'),
+      item('displayed-attributes', 'Displayed Attributes'),
+      item('fields', 'Fields'),
+    ],
   },
   {
-    href: `/indexes/${index.uid}/settings/filterable-attributes`,
-    current: computed(() => 'indexes-indexUid-settings-filterable-attributes' === route.name),
-    text: 'Filterable Attributes',
+    label: 'Search & Relevance',
+    items: [
+      item('ranking-rules', 'Ranking Rules'),
+      item('faceting', 'Faceting'),
+      item('typo-tolerance', 'Typo Tolerance'),
+    ],
   },
   {
-    href: `/indexes/${index.uid}/settings/searchable-attributes`,
-    current: computed(() => 'indexes-indexUid-settings-searchable-attributes' === route.name),
-    text: 'Searchable Attributes',
+    label: 'Language & Tokenization',
+    items: [
+      item('localized-attributes', 'Localized Attributes'),
+      item('synonyms', 'Synonyms'),
+      item('stop-words', 'Stop Words'),
+      item('dictionary', 'Dictionary'),
+      item('separator-tokens', 'Separator Tokens'),
+      item('non-separator-tokens', 'Non-Separator Tokens'),
+    ],
   },
   {
-    href: `/indexes/${index.uid}/settings/sortable-attributes`,
-    current: computed(() => 'indexes-indexUid-settings-sortable-attributes' === route.name),
-    text: 'Sortable Attributes',
+    label: 'AI & Vectors',
+    items: [item('embedders', 'Embedders')],
   },
   {
-    href: `/indexes/${index.uid}/settings/displayed-attributes`,
-    current: computed(() => 'indexes-indexUid-settings-displayed-attributes' === route.name),
-    text: 'Displayed Attributes',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/fields`,
-    current: computed(() => 'indexes-indexUid-settings-fields' === route.name),
-    text: 'Fields',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/ranking-rules`,
-    current: computed(() => 'indexes-indexUid-settings-ranking-rules' === route.name),
-    text: 'Ranking Rules',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/typo-tolerance`,
-    current: computed(() => 'indexes-indexUid-settings-typo-tolerance' === route.name),
-    text: 'Typo Tolerance',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/dictionary`,
-    current: computed(() => 'indexes-indexUid-settings-dictionary' === route.name),
-    text: 'Dictionary',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/synonyms`,
-    current: computed(() => 'indexes-indexUid-settings-synonyms' === route.name),
-    text: 'Synonyms',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/stop-words`,
-    current: computed(() => 'indexes-indexUid-settings-stop-words' === route.name),
-    text: 'Stop Words',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/separator-tokens`,
-    current: computed(() => 'indexes-indexUid-settings-separator-tokens' === route.name),
-    text: 'Separator Tokens',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/non-separator-tokens`,
-    current: computed(() => 'indexes-indexUid-settings-non-separator-tokens' === route.name),
-    text: 'Non-Separator Tokens',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/embedders`,
-    current: computed(() => 'indexes-indexUid-settings-embedders' === route.name),
-    text: 'Embedders',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/foreign-keys`,
-    current: computed(() => 'indexes-indexUid-settings-foreign-keys' === route.name),
-    text: 'Foreign Keys',
-  },
-  {
-    href: `/indexes/${index.uid}/settings/local-settings`,
-    current: computed(() => 'indexes-indexUid-settings-local-settings' === route.name),
-    text: 'Local settings',
+    label: 'Display',
+    items: [item('local-settings', 'Local settings')],
   },
 ])
 </script>

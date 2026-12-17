@@ -20,6 +20,9 @@
 
     <Card :title="'Database size'" icon="gravity-ui:database-fill">
       {{ filesize(stats.databaseSize).human() }}
+      <span v-if="typeof stats.usedDatabaseSize === 'number'" class="block text-xs font-normal text-gray-500">
+        {{ formatMessage('{used} used', { used: filesize(stats.usedDatabaseSize).human() }) }}
+      </span>
     </Card>
 
     <Card :title="'Last updated'" icon="bi:clock-fill">

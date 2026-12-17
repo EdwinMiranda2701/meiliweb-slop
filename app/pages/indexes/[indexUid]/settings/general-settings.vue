@@ -23,6 +23,8 @@
       <PrefixSearchEditor v-if="satisfiesVersion('^1.12')" :index="index" @error="self.error = $event" />
 
       <FacetSearchEditor v-if="satisfiesVersion('^1.12')" :index="index" @error="self.error = $event" />
+
+      <WordPositionEditor v-if="satisfiesVersion('^1.58')" :index="index" @error="self.error = $event" />
     </div>
 
     <h3 class="inline-flex w-full items-center justify-between text-xl font-semibold">Rename index</h3>
@@ -51,10 +53,10 @@
 
     <div class="flex items-center gap-2">
       <form @submit.prevent="dropIndex()">
-        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">Delete index</Button>
+        <Button type="submit" icon-on-right theme="danger" icon="oi:delete">Delete index</Button>
       </form>
       <form @submit.prevent="deleteAllDocuments()">
-        <Button type="submit" icon-on-right theme="primary" icon="oi:delete">Delete all documents</Button>
+        <Button type="submit" icon-on-right theme="danger" icon="oi:delete">Delete all documents</Button>
       </form>
     </div>
   </section>
@@ -76,6 +78,7 @@ import DuplicateIndexEditor from '~/components/settings/DuplicateIndexEditor.vue
 import IndexSwapEditor from '~/components/settings/IndexSwapEditor.vue'
 import PrefixSearchEditor from '~/components/settings/PrefixSearchEditor.vue'
 import FacetSearchEditor from '~/components/settings/FacetSearchEditor.vue'
+import WordPositionEditor from '~/components/settings/WordPositionEditor.vue'
 import MaxTotalHitsEditor from '~/components/settings/MaxTotalHitsEditor.vue'
 import SearchCutoffEditor from '~/components/settings/SearchCutoffEditor.vue'
 

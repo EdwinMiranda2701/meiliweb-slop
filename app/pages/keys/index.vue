@@ -78,6 +78,15 @@
               <DropdownMenuItem as-child>
                 <button
                   type="button"
+                  class="flex w-full items-center gap-2 p-2 text-left data-highlighted:bg-gray-50"
+                  @click="openEditModal(item)">
+                  <Icon name="heroicons:pencil-square" class="size-5 opacity-70" />
+                  <span>Edit details</span>
+                </button>
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
+                <button
+                  type="button"
                   class="flex w-full items-center gap-2 p-2 text-left text-red-700 data-highlighted:bg-red-50"
                   @click="deleteKey(item)">
                   <Icon name="wpf:full-trash" class="size-5 opacity-70" />
@@ -109,6 +118,27 @@
         <Button :as="RouterLink" to="/keys/create" theme="primary" icon="pajamas:doc-new">Create API key</Button>
       </template>
     </EmptyState>
+
+    <Modal v-model:open="editModalOpen">
+      <form class="space-y-4 p-1" @submit.prevent="saveKeyDetails">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">Edit API key details</h2>
+          <p class="mt-0.5 text-sm text-gray-500">Only name and description can be updated after key creation.</p>
+        </div>
+        <UniqueId as="div" v-slot="{ id }" class="space-y-1">
+          <Label :for="id">Name</Label>
+          <input :id v-model="editForm.name" type="text" class="form-input w-full" />
+        </UniqueId>
+        <UniqueId as="div" v-slot="{ id }" class="space-y-1">
+          <Label :for="id">Description</Label>
+          <Textarea :id v-model="editForm.description" class="w-full" />
+        </UniqueId>
+        <footer class="flex justify-end gap-2 pt-2">
+          <Button type="button" theme="secondary" :disabled="savingEdit" @click="editModalOpen = false">Cancel</Button>
+          <Button type="submit" theme="primary" :loading="savingEdit">Save</Button>
+        </footer>
+      </form>
+    </Modal>
   </Layout>
 </template>
 
@@ -126,6 +156,10 @@ import ContextualMenu from '~/components/layout/ContextualMenu.vue'
 import EmptyState from '~/components/layout/EmptyState.vue'
 import Pagination from '~/components/layout/pagination/Pagination.vue'
 import PageSize from '~/components/layout/pagination/PageSize.vue'
+import Modal from '~/components/layout/Modal.vue'
+import Label from '~/components/layout/forms/Label.vue'
+import Textarea from '~/components/layout/forms/Textarea.vue'
+import UniqueId from '~/components/UniqueId.vue'
 import { DropdownMenuItem } from 'reka-ui'
 
 const client = useMeiliClient()
@@ -154,6 +188,7 @@ const permissionLabels: Record<string, string> = {
   indexes: 'Indexes',
   tasks: 'Tasks',
   keys: 'Keys',
+  webhooks: 'Webhooks',
   settings: 'Settings',
   fields: 'Metadata',
   version: 'System',
@@ -180,6 +215,34 @@ const expirationState = (key: Key) => {
 const copyKey = async (key: Key) => {
   await copy(key.key)
   createToast({ ...TOAST_SUCCESS(), title: 'Key copied' })
+}
+const editModalOpen = ref(false)
+const editingKey = ref<Key | null>(null)
+const savingEdit = ref(false)
+const editForm = reactive({ name: '', description: '' })
+const openEditModal = (key: Key) => {
+  editingKey.value = key
+  editForm.name = key.name ?? ''
+  editForm.description = key.description ?? ''
+  editModalOpen.value = true
+}
+const saveKeyDetails = async () => {
+  if (!editingKey.value) return
+  savingEdit.value = true
+  const toast = createToast({ ...TOAST_PLEASEWAIT(), title: 'Updating key...' })
+  try {
+    const updated = await client.updateKey(editingKey.value.uid, {
+      name: editForm.name,
+      description: editForm.description,
+    })
+    keys.value = keys.value.map((k) => (k.uid === updated.uid ? updated : k))
+    toast.update({ ...TOAST_SUCCESS(), title: 'Key updated' })
+    editModalOpen.value = false
+  } catch {
+    toast.update({ ...TOAST_FAILURE(), text: 'Could not update key details.' })
+  } finally {
+    savingEdit.value = false
+  }
 }
 const deleteKey = async (key: Key) => {
   if (

@@ -249,6 +249,7 @@ const INDEX_ACTIONS = [
 const METADATA_ACTIONS = ['fields.post']
 const TASK_ACTIONS = ['tasks.get', 'tasks.cancel', 'tasks.delete']
 const KEY_ACTIONS = ['keys.get', 'keys.create', 'keys.update', 'keys.delete']
+const WEBHOOK_ACTIONS = ['webhooks.get', 'webhooks.create', 'webhooks.update', 'webhooks.delete']
 const SETTINGS_ACTIONS = ['settings.get', 'settings.update']
 const MISC_ACTIONS = ['version', 'stats.get', 'dumps.create', 'snapshots.create']
 const ACTION_GROUP_LABELS: Record<string, string> = {
@@ -257,6 +258,7 @@ const ACTION_GROUP_LABELS: Record<string, string> = {
   indexes: 'Indexes',
   tasks: 'Tasks',
   keys: 'Keys',
+  webhooks: 'Webhooks',
   settings: 'Settings',
   metadata: 'Metadata',
   misc: 'Misc.',
@@ -318,6 +320,10 @@ const KEY_ACTION_COPY: Record<string, { label: string; description: string }> = 
   'keys.create': { label: 'CREATE', description: 'Provides access to the create key endpoint.' },
   'keys.update': { label: 'UPDATE', description: 'Provides access to the update key endpoint.' },
   'keys.delete': { label: 'DELETE', description: 'Provides access to the delete key endpoint.' },
+  'webhooks.get': { label: 'GET', description: 'Provides access to list and retrieve webhooks.' },
+  'webhooks.create': { label: 'CREATE', description: 'Provides access to create webhooks.' },
+  'webhooks.update': { label: 'UPDATE', description: 'Provides access to update webhooks.' },
+  'webhooks.delete': { label: 'DELETE', description: 'Provides access to delete webhooks.' },
   version: { label: 'VERSION', description: 'Provides access to the get Meilisearch version endpoint.' },
   'stats.get': {
     label: 'STATS',
@@ -330,7 +336,7 @@ const KEY_ACTION_COPY: Record<string, { label: string; description: string }> = 
   },
   'snapshots.create': {
     label: 'CREATE SNAPSHOT',
-    description: 'Provides access to the create dump endpoint. Not restricted by indexes.',
+    description: 'Provides access to the create snapshot endpoint. Not restricted by indexes.',
   },
 }
 const ACTION_GROUPS = [
@@ -339,6 +345,7 @@ const ACTION_GROUPS = [
   { label: 'indexes', actions: INDEX_ACTIONS },
   { label: 'tasks', actions: TASK_ACTIONS },
   { label: 'keys', actions: KEY_ACTIONS },
+  { label: 'webhooks', actions: WEBHOOK_ACTIONS },
   { label: 'settings', actions: SETTINGS_ACTIONS },
   { label: 'metadata', actions: METADATA_ACTIONS },
   { label: 'misc', actions: MISC_ACTIONS },

@@ -29,7 +29,13 @@
 
   <UniqueId v-slot="{ id }" as="section" class="flex flex-col gap-1">
     <Label :for="id">Dimensions</Label>
-    <input v-model="embedder!.dimensions" autocomplete="off" type="number" min="0" class="form-input w-full text-sm" />
+    <input
+      :id
+      v-model.number="embedder!.dimensions"
+      autocomplete="off"
+      type="number"
+      min="1"
+      class="form-input w-full text-sm" />
   </UniqueId>
 </template>
 

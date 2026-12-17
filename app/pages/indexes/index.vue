@@ -6,7 +6,10 @@
       </Button>
     </template>
     <template v-if="indexes.length > 0">
-      <Table :items="indexes" :keys="['uid', 'numberOfDocuments', 'primaryKey', 'createdAt', 'updatedAt']">
+      <Table
+        :items="indexes"
+        :keys="['uid', 'primaryKey', 'createdAt', 'updatedAt', 'numberOfDocuments', 'indexSize']"
+        auto-layout>
         <template #columns>
           <th scope="col">Index</th>
           <th scope="col">Primary Key</th>
@@ -14,6 +17,9 @@
           <th scope="col">Updated At</th>
           <th scope="col">
             <div class="text-right">Nb. docs</div>
+          </th>
+          <th scope="col">
+            <div class="text-right">Size</div>
           </th>
           <th />
         </template>
@@ -29,12 +35,22 @@
             </span>
           </td>
           <td>
-            <Badge theme="neutral">{{ item.primaryKey }}</Badge>
+            <Badge v-if="item.primaryKey" theme="neutral">{{ item.primaryKey }}</Badge>
+            <span v-else class="text-xs text-gray-400 italic">None</span>
           </td>
           <td>{{ formatDate(item.createdAt) }}</td>
           <td>{{ formatDate(item.updatedAt) }}</td>
-          <td class="text-right">
-            {{ item.numberOfDocuments }}
+          <td class="text-right tabular-nums">
+            {{ item.numberOfDocuments ?? '—' }}
+          </td>
+          <td class="text-right whitespace-nowrap tabular-nums">
+            <template v-if="typeof item.indexSize === 'number'">
+              <span>{{ filesize(item.indexSize).human() }}</span>
+              <span v-if="typeof item.usedIndexSize === 'number'" class="block text-xs text-gray-500">
+                {{ formatMessage('{used} used', { used: filesize(item.usedIndexSize).human() }) }}
+              </span>
+            </template>
+            <span v-else class="text-gray-400">—</span>
           </td>
           <td class="text-right">
             <ContextualMenu>
@@ -111,20 +127,23 @@ import Button from '~/components/layout/forms/Button.vue'
 import ContextualMenu from '~/components/layout/ContextualMenu.vue'
 import EmptyState from '~/components/layout/EmptyState.vue'
 import { DropdownMenuItem } from 'reka-ui'
-import { Index } from 'meilisearch'
-import { promiseTimeout, whenever } from '@vueuse/core'
+import type { IndexObject, IndexStats } from 'meilisearch'
+import filesize from 'file-size'
+import { promiseTimeout } from '@vueuse/core'
 import Pagination from '~/components/layout/pagination/Pagination.vue'
 import PageSize from '~/components/layout/pagination/PageSize.vue'
 useHead({
   title: 'Indexes',
 })
 
+type IndexRow = IndexObject & Partial<IndexStats>
+
 const meili = useMeiliClient()
 const { formatDate } = useDateFormatter()
 const itemsPerPage = ref(20)
 const { offset, totalItems, currentPage, previousPage, nextPage, lastPage } = usePagination(itemsPerPage)
 const self = reactive({
-  indexes: [] as Index[],
+  indexes: [] as IndexRow[],
   totalItems,
   currentPage,
   previousPage,
@@ -134,23 +153,18 @@ const self = reactive({
   offset,
 })
 
-const fetchIndexes = async (offset = self.offset, limit = self.itemsPerPage) =>
+const fetchIndexes = async (offset = self.offset, limit = self.itemsPerPage): Promise<IndexRow[]> =>
   tryOrThrow(async () => {
-    const indexes = await meili.getIndexes({ offset, limit })
+    const [indexes, statsResult] = await Promise.all([
+      meili.getRawIndexes({ offset, limit }),
+      meili.getStats().catch(() => null),
+    ])
     self.totalItems = indexes.total
-    return Promise.all(indexes.results.map((index) => meili.getIndex(index.uid)))
+    return indexes.results.map((index) => ({
+      ...index,
+      ...statsResult?.indexes?.[index.uid],
+    }))
   })
-
-whenever(
-  toRef(self, 'indexes'),
-  async (indexes) => {
-    for (const index of indexes) {
-      let indexInfo = await meili.getIndex(index.uid)
-      Object.assign(index, await indexInfo.getStats())
-    }
-  },
-  { immediate: true },
-)
 
 const { duplicateIndex: doDuplicateIndex, renameIndex: doRenameIndex, swapIndex: doSwapIndex } = useIndexOperations()
 const openNewIndex = async (newIndexUid: Promise<string>) => {

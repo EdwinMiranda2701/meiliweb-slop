@@ -11,34 +11,28 @@
 
   <UniqueId v-slot="{ id }" as="section" class="flex flex-col gap-1">
     <Label :for="id">Request (as JSON)</Label>
-    <Textarea
-      v-model="embedder!.request as unknown as string"
-      no-padding
-      class="form-input w-full font-mono text-xs"
-      rows="6" />
+    <Textarea v-model="embedder!.request as unknown as string" class="w-full font-mono text-xs" rows="6" />
   </UniqueId>
 
   <UniqueId v-slot="{ id }" as="section" class="flex flex-col gap-1">
     <Label :for="id">Response (as JSON)</Label>
-    <Textarea
-      v-model="embedder!.response as unknown as string"
-      no-padding
-      class="form-input w-full font-mono text-xs"
-      rows="6" />
+    <Textarea v-model="embedder!.response as unknown as string" class="w-full font-mono text-xs" rows="6" />
   </UniqueId>
 
   <UniqueId v-slot="{ id }" as="section" class="flex flex-col gap-1">
     <Label :for="id">Headers (as JSON)</Label>
-    <Textarea
-      v-model="embedder!.headers as unknown as string"
-      no-padding
-      class="form-input w-full font-mono text-xs"
-      rows="6" />
+    <Textarea v-model="embedder!.headers as unknown as string" class="w-full font-mono text-xs" rows="6" />
   </UniqueId>
 
   <UniqueId v-slot="{ id }" as="section" class="flex flex-col gap-1">
     <Label :for="id">Dimensions</Label>
-    <input v-model="embedder!.dimensions" autocomplete="off" type="number" min="0" class="form-input w-full text-sm" />
+    <input
+      :id
+      v-model.number="embedder!.dimensions"
+      autocomplete="off"
+      type="number"
+      min="1"
+      class="form-input w-full text-sm" />
   </UniqueId>
 </template>
 

@@ -28,6 +28,28 @@
       </Select>
     </UniqueId>
 
+    <div class="grid gap-4 sm:grid-cols-2">
+      <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
+        <Label :for="id">Primary key (optional)</Label>
+        <input :id v-model.trim="primaryKey" type="text" class="form-input w-full" placeholder="Infer from documents" />
+      </UniqueId>
+
+      <UniqueId v-if="contentType === 'text/csv'" as="section" v-slot="{ id }" class="space-y-1 *:block">
+        <Label :for="id">CSV delimiter (optional)</Label>
+        <input :id v-model="csvDelimiter" type="text" maxlength="1" class="form-input w-full" placeholder="," />
+      </UniqueId>
+
+      <UniqueId as="section" v-slot="{ id }" class="space-y-1 *:block">
+        <Label :for="id">Task custom metadata (optional)</Label>
+        <input :id v-model.trim="customMetadata" type="text" class="form-input w-full" placeholder="e.g. batch-2026" />
+      </UniqueId>
+    </div>
+
+    <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+      <input v-model="skipCreation" type="checkbox" class="form-checkbox" />
+      <span>Skip document creation (only update/replace documents that already exist)</span>
+    </label>
+
     <footer class="flex flex-col items-center justify-end sm:flex-row">
       <Buttons>
         <Button type="submit" :disabled="!file" :loading icon="tabler:database-import">Import</Button>
@@ -41,7 +63,7 @@ import Label from '~/components/layout/forms/Label.vue'
 import Select from '~/components/layout/forms/Select.vue'
 import { useFormSubmit, useMeiliClient } from '~/composables'
 import { ref, type Ref } from 'vue'
-import { type ContentType, type EnqueuedTask } from 'meilisearch'
+import { type ContentType, type EnqueuedTask, type RawDocumentAdditionOptions } from 'meilisearch'
 import match from 'match-operator'
 import { readFileAsText } from '~/utils/read-file-as-text'
 import Button from '~/components/layout/forms/Button.vue'
@@ -67,6 +89,10 @@ const self = reactive({
   error,
   updateMode,
   contentType: ref('application/json') as Ref<ContentType>,
+  primaryKey: '',
+  csvDelimiter: '',
+  skipCreation: false,
+  customMetadata: '',
 })
 
 const selectFile = (event: Event) => {
@@ -88,10 +114,15 @@ const submit = async () => {
     const documents = await readFileAsText(self.file)
     toast.update({ text: 'Uploading documents...' })
     let enqueuedTask: EnqueuedTask
+    const options: RawDocumentAdditionOptions = {}
+    if (self.primaryKey) options.primaryKey = self.primaryKey
+    if (self.contentType === 'text/csv' && self.csvDelimiter) options.csvDelimiter = self.csvDelimiter
+    if (self.skipCreation) options.skipCreation = true
+    if (self.customMetadata) options.customMetadata = self.customMetadata
     try {
       enqueuedTask = await match(self.updateMode, [
-        ['replace', () => client.index(props.indexUid).addDocumentsFromString(documents, self.contentType)],
-        ['update', () => client.index(props.indexUid).updateDocumentsFromString(documents, self.contentType)],
+        ['replace', () => client.index(props.indexUid).addDocumentsFromString(documents, self.contentType, options)],
+        ['update', () => client.index(props.indexUid).updateDocumentsFromString(documents, self.contentType, options)],
       ])
     } catch (e) {
       toast.destroy()
@@ -129,7 +160,7 @@ const submit = async () => {
   })
 }
 
-const { contentType, file } = toRefs(self)
+const { contentType, file, primaryKey, csvDelimiter, skipCreation, customMetadata } = toRefs(self)
 useHead({
   title: `${'Import documents'} - ${props.indexUid}`,
 })

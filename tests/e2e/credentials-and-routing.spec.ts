@@ -85,7 +85,7 @@ test('protected routes require valid credentials and login persists only a succe
     '/indexes',
     '/keys',
     '/tasks',
-    '/network',
+    '/tasks/batches',
     '/backup',
     '/backup/dumps',
     '/backup/snapshots',
@@ -139,12 +139,12 @@ test('legacy and fallback routes resolve to the explicit English-language pages'
   await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Snapshots' })).toHaveAttribute('aria-current', 'page')
 
-  await page.goto('/route-that-does-not-exist')
-  await expect(page).toHaveURL(/\/indexes$/)
+  for (const removedRoute of ['/route-that-does-not-exist', '/network', '/experimental-features']) {
+    await page.goto(removedRoute)
+    await expect(page).toHaveURL(/\/indexes$/)
+  }
   await expect(page.getByRole('heading', { name: 'Indexes' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Global' })).toContainText(
-    'IndexesAccess KeysTasksNetworkBackupWebhooksExperimental',
-  )
+  await expect(page.getByRole('navigation', { name: 'Global' })).toContainText('IndexesAccess KeysTasksBackupWebhooks')
 })
 
 test('switching credentials remounts the same route and discards instance-specific page state', async ({ page }) => {

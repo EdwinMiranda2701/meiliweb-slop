@@ -1,19 +1,14 @@
+import type { Webhook as SdkWebhook, WebhookUpdatePayload } from 'meilisearch'
 import { useMeiliClient } from './useMeiliClient'
 
 /**
  * Webhooks are global to a Meilisearch instance (not per-index).
- * The official JS client (meilisearch@0.51.0) does not expose them yet, so we
- * talk to the REST API directly through the client's `httpRequest`. Going
- * through `useMeiliClient()` keeps reactive credential switching working.
  *
  * @see https://www.meilisearch.com/docs/reference/api/webhooks
  */
-export type Webhook = {
-  uuid: string
+export type Webhook = Omit<SdkWebhook, 'url' | 'headers'> & {
   url: string | null
-  headers: Record<string, string> | null
-  /** Webhooks defined via the `--task-webhook-url` CLI flag are read-only. */
-  isEditable: boolean
+  headers?: Record<string, string> | null
 }
 
 /**
@@ -32,12 +27,12 @@ export const isRedactedHeaderValue = (value: string) => value.includes(WEBHOOK_R
 export const useWebhooks = () => {
   const meili = useMeiliClient()
 
-  const list = () => meili.httpRequest.get<{ results: Webhook[] }>({ path: 'webhooks' })
+  const list = () => meili.getWebhooks() as Promise<{ results: Webhook[] }>
 
-  const get = (uuid: string) => meili.httpRequest.get<Webhook>({ path: `webhooks/${uuid}` })
+  const get = (uuid: string) => meili.getWebhook(uuid) as Promise<Webhook>
 
   const create = (body: { url: string; headers?: Record<string, string> }) =>
-    meili.httpRequest.post<Webhook>({ path: 'webhooks', body })
+    meili.createWebhook(body) as Promise<Webhook>
 
   /**
    * `headers` is merged server-side, not replaced: omitting a key keeps its
@@ -46,9 +41,9 @@ export const useWebhooks = () => {
    * headers to `null`.
    */
   const update = (uuid: string, body: { url?: string; headers?: Record<string, string | null> }) =>
-    meili.httpRequest.patch<Webhook>({ path: `webhooks/${uuid}`, body })
+    meili.updateWebhook(uuid, body as unknown as WebhookUpdatePayload) as Promise<Webhook>
 
-  const remove = (uuid: string) => meili.httpRequest.delete({ path: `webhooks/${uuid}` })
+  const remove = (uuid: string) => meili.deleteWebhook(uuid)
 
   return { list, get, create, update, remove }
 }
